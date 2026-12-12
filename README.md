@@ -16,8 +16,9 @@ en cuanto tiene un segundo diario, pasa a ser de la v5.0.0 y la v4.9.9 ya no lo 
 
 **Otras versiones** (ver «Varias versiones a la vez»):
 
-- v5.1.0 (pruebas: criterios comunes con el informe de actigrafía —cronotipo por edad, MSFsc
-  del MCTQ, DLMO, noches «12→13», sueño de 24 h en adultos y sueño antes de acostarse—) en
+- v5.1.0 (pruebas: los mismos criterios que el informe de actigrafía —cronotipo por edad, MSFsc
+  del MCTQ, DLMO, noches «12→13», cortes de la NSF, regularidad por el punto medio, deuda de sueño
+  y siestas— y exportación de cada noche para comparar el diario con la actigrafía) en
   https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v5.1.0/
 - v4.9.9 (la anterior versión en uso: un diario por paciente) en
   https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v4.9.9/
@@ -278,7 +279,9 @@ de la v4.9.5 por separado; la v5.0.0, de la v4.9.9. La v4.9.9 queda además cong
   así que mientras no se les cree un segundo diario pueden volver a abrirse en `v4.9.9/`.
 - **Versión de pruebas v5.1.0.** Parte de la v5.0.0 y solo cambia cálculos y textos del análisis y de
   los informes (ver `v5.1.0/docs/CAMBIOS.md`). Guarda los diarios con la misma versión de datos que la
-  v5.0.0, así que un diario abierto en `v5.1.0/` se sigue abriendo entero en la raíz, y al revés.
+  v5.0.0, así que un diario abierto en `v5.1.0/` se sigue abriendo entero en la raíz, y al revés. Su CSV
+  lleva además la sección `NOCHES`, que lee la aplicación de actigrafía (2.5.0 o posterior) y que las
+  demás versiones ignoran al importar.
 
 - **Mismo navegador, mismos datos.** Las versiones comparten el almacenamiento del navegador
   (mismo dominio): en un dispositivo se ven los mismos pacientes y diarios en todas. Conviene que
