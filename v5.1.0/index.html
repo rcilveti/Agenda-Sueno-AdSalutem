@@ -3424,7 +3424,8 @@ function resumenConsultaHtml(ctx){
   if(dv.lista.length){ const dias=[...new Set(dv.lista.map(x=>x.d))]; señales.push(`<b>${dias.length} noche${dias.length>1?'s':''} fuera de su patrón habitual</b>: ${dias.slice(0,4).map(d=>'día '+(d+1)).join(', ')}${dias.length>4?'…':''}`); }
   if(atip) señales.push(`${atip} día${atip>1?'s':''} atípico${atip>1?'s':''} por umbrales fijos`);
   if(disoc) señales.push('Discordancia entre la calidad percibida y la eficiencia');
-  if(maxTimingSd>60) señales.push(`Horarios irregulares (variabilidad ±${Math.round(maxTimingSd)} min)`);
+  { const rg=cutMidSd(total.midSd); if(rg&&rg.lvl!=='good') señales.push(`${rg.lvl==='bad'?'Horarios irregulares':'Regularidad horaria en el límite'} (DE del punto medio ±${Math.round(total.midSd)} min)`); }   // v5.1.0
+  { const de=deudaSemanal(A.lab.tst,A.fes.tst); if(de!=null&&de>=120) señales.push(`Deuda de sueño semanal de ${fmtHM(de)} (MCTQ)`); }
   if(adh&&adh.conMarca&&adh.pct<70) señales.push(`Registro tardío: solo el ${adh.pct} % se anotó a tiempo`);
   const facTxt=fac.slice(0,4).map(f=>`${evInfo(f.k).e} ${escHtml(evInfo(f.k).nom)} (${f.n})`).join(' · ');
   return `<details class="card secblock rescons" id="resConsulta" data-sectitle="__resumen__" ${secOpenState.__resumen__===false?'':'open'}>
@@ -3433,7 +3434,7 @@ function resumenConsultaHtml(ctx){
     <div class="rgrid">
       <div class="rbox"><h4>Registro</h4><span class="rk">${withData.length} de ${DAYS}</span> noches con datos${adh&&adh.conMarca?` · <span class="rk">${adh.pct} %</span> anotadas a tiempo`:''}${nRej?` · ${nRej} de una versión anterior (rejilla, a media hora)`:''}.${startDate?`<br>Del ${escHtml(label(0).dn)} al ${escHtml(label(DAYS-1).dn)}.`:''}</div>
       <div class="rbox"><h4>Sueño</h4>TST <span class="rk">${fmtHM(tst24)}</span>${ev(cutTST(tst24,age))}${(!pediatric&&total.tst!=null&&total.nap>0)?(()=>{const t24=total.tst+total.nap, a=alertaHipersomnia(t24,age);return ` · 24 h con siestas <span class="rk">${fmtHM(t24)}</span>${a?` <span style="color:${lvlColor({lvl:'bad'})}">(${a.k==='icsd'?'≥ 11 h, ICSD-3':'por encima de lo recomendado'})</span>`:''}`;})():''} · SE <span class="rk">${total.se==null?'—':Math.round(total.se)+' %'}</span>${ev(cutSE(total.se,age))}<br>Latencia <span class="rk">${total.sol==null?'—':Math.round(total.sol)+' min'}</span>${ev(cutSOL(total.sol,age))} · WASO <span class="rk">${Math.round(total.waso||0)} min</span>${ev(cutWASO(total.waso,age))}</div>
-      <div class="rbox"><h4>Horario y regularidad</h4>${fmtClock(total.bed)} → ${fmtClock(total.rise)} · punto medio ${fmtClock(total.mid)}<br>Variabilidad ±${Math.round(maxTimingSd)} min${SRI!=null?` · SRI ${Math.round(SRI)}`:''}${RS&&RS.nEval?` · RU-SATED <span class="rk">${RS.score}/${RS.nEval}</span>`:''}</div>
+      <div class="rbox"><h4>Horario y regularidad</h4>${fmtClock(total.bed)} → ${fmtClock(total.rise)} · punto medio ${fmtClock(total.mid)}<br>DE del punto medio ±${total.midSd==null?'—':Math.round(total.midSd)} min${ev(cutMidSd(total.midSd))}${SRI!=null?` · SRI ${Math.round(SRI)}`:''}${RS&&RS.nEval?` · RU-SATED <span class="rk">${RS.score}/${RS.nEval}</span>`:''}</div>
       <div class="rbox"><h4>Evolución (semana 1 → 3)</h4>SE ${flecha(w[0].se,w[2].se,3,'',v=>Math.round(v)+' %')}<br>TST ${flecha(w[0].tst,w[2].tst,15,'',v=>fmtHM(v))}<br>Latencia ${flecha(w[0].sol,w[2].sol,5,'',v=>Math.round(v)+'′')}</div>
       <div class="rbox"><h4>Señales para comentar</h4>${señales.length?'<ul>'+señales.map(x=>`<li>${x}</li>`).join('')+'</ul>':'Sin señales destacables.'}</div>
       <div class="rbox"><h4>Acontecimientos y tratamiento</h4>${facTxt?'Más anotados: '+facTxt:'Sin acontecimientos anotados.'}${tratTxt?'<br>Tratamiento: '+tratTxt:''}</div>
@@ -3741,6 +3742,20 @@ function _siestasYPrevias(d,bedClk){
   const bed=bedClk<12*60?bedClk+1440:bedClk; let nap=0, prev=0;
   _sieLimpio(day.sie).forEach(x=>{ const ini=_hhmm(x.t), fin=ini+x.d; if(fin>=bed-120&&fin<=bed+60) prev+=x.d; else nap+=x.d; });
   return {nap,prev};
+}
+// v5.1.0: número de siestas del día y cuántas empiezan desde las 16:00 (sin contar el sueño de antes de acostarse)
+function _conteoSiestas(d,bedClk){
+  const day=state[d]; if(!day) return {n:0,tard:0};
+  let L;
+  if(Array.isArray(day.sie)){
+    const bed=bedClk==null?null:(bedClk<12*60?bedClk+1440:bedClk);
+    L=_sieLimpio(day.sie).filter(x=>{ if(bed==null) return true; const fin=_hhmm(x.t)+x.d; return !(fin>=bed-120&&fin<=bed+60); });
+  } else {
+    const sig=state[d+1]; if(sig&&Array.isArray(sig.sie)) return {n:0,tard:0};   // las de esta fila son del día siguiente
+    const sl=day.slots||[]; L=[];
+    for(let k=0;k<sl.length;k++){ if(sl[k]==='n'){ let j=k; while(j<sl.length&&sl[j]==='n')j++; L.push({t:_fmtHHMM(slotClock(k)),d:(j-k)*30}); k=j-1; } }
+  }
+  return {n:L.length, tard:L.filter(x=>_hhmm(x.t)>=SIESTA_TARDIA_MIN).length};
 }
 function _siestaMin(d){ const day=state[d]; if(day&&Array.isArray(day.sie)) return day.sie.reduce((a,x)=>a+Math.max(0,+x.d||0),0);
   const sig=state[d+1]; if(sig&&Array.isArray(sig.sie)) return 0;   // las siestas pintadas en esta fila son del día siguiente y cuentan con su noche
@@ -4757,7 +4772,9 @@ const REFS=[
   {n:18, t:"Buysse DJ. Sleep health: can we define it? Does it matter? Sleep. 2014;37(1):9-17. doi:10.5665/sleep.3298 (marco multidimensional RU-SATED)"},
   {n:19, t:"Wallace ML, et al. Multidimensional sleep health domains in older men and women: an actigraphy factor analysis. Sleep. 2021;44(2):zsaa181. doi:10.1093/sleep/zsaa181 (validación de las dimensiones). Yoo A, et al. J Clin Sleep Med. 2023;19(2):309-317. doi:10.5664/jcsm.10320 (valor clínico del compuesto)"},
   {n:20, t:"Czeisler MÉ, et al. Comparison of Sleep Regularity Index scores calculated by open-source packages and implications for outcomes research: rationale and design of the RIRI statement. Sleep. 2026;49(4):zsaf299. doi:10.1093/sleep/zsaf299 (estándar de notificación de índices de regularidad, RIRI)"},
-  {n:21, t:"Ohayon M, Wickwire EM, Hirshkowitz M, et al. National Sleep Foundation's sleep quality recommendations: first report. Sleep Health. 2017;3(1):6-19. (cortes de latencia, eficiencia y despertares de ≥ 5 min; criterio común con el informe de actigrafía)"}
+  {n:21, t:"Ohayon M, Wickwire EM, Hirshkowitz M, et al. National Sleep Foundation's sleep quality recommendations: first report. Sleep Health. 2017;3(1):6-19. (cortes de latencia, eficiencia y despertares de ≥ 5 min; criterio común con el informe de actigrafía)"},
+  {n:22, t:"Huang T, Redline S. Cross-sectional and prospective associations of actigraphy-assessed sleep regularity with metabolic abnormalities: the Multi-Ethnic Study of Atherosclerosis. Diabetes Care. 2019;42(8):1422-1429. doi:10.2337/dc19-0596 (cada hora más de DE de los horarios o de la duración del sueño se asocia a más síndrome metabólico; base del corte de regularidad 60/90 min de la DE del punto medio, común con el informe de actigrafía)"},
+  {n:23, t:"Roenneberg T, Pilz LK, Zerbini G, Winnebeck EC. Chronotype and social jetlag: a (self-) critical review. Biology (Basel). 2019;8(3):54. doi:10.3390/biology8030054 (deuda de sueño semanal del MCTQ; el corte de 2 h es el del informe de actigrafía)"}
 ];
 
 // ===== PUNTOS DE CORTE (umbrales clínicos orientativos, ajustados por edad cuando procede) =====
@@ -4870,13 +4887,32 @@ function cutSOL(v,age){if(v==null)return null;
 // los cortes de la NSF (Ohayon 2017)²¹, los mismos que actigrafía: normal ≤ 1 (≤ 2 desde los 65 años), frecuentes ≥ 4.
 function cutNWAK(v,age){if(v==null)return null;const ok=(age!=null&&age>=65)?2:1;
   if(v<=ok)return{lvl:'good',txt:'Normal'};if(v<4)return{lvl:'warn',txt:'Límite'};return{lvl:'bad',txt:'Frecuentes'};}
-function cutVar(v){if(v==null)return null;if(v<=30)return{lvl:'good',txt:'Regular'};if(v<=60)return{lvl:'warn',txt:'Variable'};return{lvl:'bad',txt:'Muy variable'};} // DE horaria >60 min = irregularidad¹¹
 function cutSJL(v){if(v==null)return null;v=Math.abs(v);if(v<60)return{lvl:'good',txt:'Sin jet-lag social'};if(v<120)return{lvl:'warn',txt:'Leve'};return{lvl:'bad',txt:'Marcado'};} // SJL ≥1h leve, ≥2h marcado⁸⁹
 // v4.9.4 (RIRI): el SRI se valora como CONCORDANCIA DÍA A DÍA, de forma descriptiva y sin semáforo (lvl 'info').
 // Motivo: con datos idénticos, distintas calculadoras difieren ~18 puntos (Czeisler 2026), así que los umbrales
 // absolutos no son trasladables entre métodos; y el SRI mide el cambio de un día al siguiente, no la dispersión
 // de horarios a lo largo de semanas (una rotación por bloques semanales puede dar un SRI alto). Umbrales 80/60 orientativos.¹⁰²⁰
 function cutSRI(v){if(v==null)return null;if(v>=80)return{lvl:'info',txt:'Concordancia alta'};if(v>=60)return{lvl:'info',txt:'Concordancia intermedia'};return{lvl:'info',txt:'Concordancia baja'};}
+// v5.1.0 · Tercera ronda de criterios comunes con el informe de actigrafía
+// Regularidad: desviación estándar del punto medio del sueño (Huang y Redline 2019)²², ítem 4d de actigrafía:
+// regular ≤ 60 min, límite 61-90, irregular > 90. Las DE de acostarse y de levantarse quedan como dato descriptivo.
+// Variabilidad de la duración (DE del sueño nocturno): mismo corte que la regularidad, como el informe de actigrafía.
+function cutTstSd(v){if(v==null)return null;if(v<=60)return{lvl:'good',txt:'Estable'};if(v<=90)return{lvl:'warn',txt:'Límite'};return{lvl:'bad',txt:'Variable'};}
+function cutMidSd(v){if(v==null)return null;if(v<=60)return{lvl:'good',txt:'Regular'};if(v<=90)return{lvl:'warn',txt:'Límite'};return{lvl:'bad',txt:'Irregular'};}
+// Deuda de sueño semanal del MCTQ²³ (ítem 4b de actigrafía), con el sueño nocturno medio de laborables (w) y festivos (f):
+// se pondera la semana 5:2 y se cuenta lo que falta en los días que duermen menos. Normal < 2 h.
+function deudaSemanal(w,f){ if(w==null||f==null) return null; const o=(5*w+2*f)/7; return Math.abs(o>w?(o-w)*5:(o-f)*2); }
+function cutDeuda(v){if(v==null)return null;return v<120?{lvl:'good',txt:'Menos de 2 h'}:{lvl:'warn',txt:'2 h o más'};}
+// Siestas (ítems 4a y 5c de actigrafía): más de 2 por semana, o alguna que empieza desde las 16:00. En menores de 6 años
+// las siestas diarias son normales y no se valoran.
+const SIESTA_TARDIA_MIN=16*60;
+function cutSiestasSem(v,age){if(v==null)return null;if(age!=null&&age<6)return{lvl:'info',txt:'No se valora (< 6 años)'};return v<=2?{lvl:'good',txt:'Hasta 2 por semana'}:{lvl:'warn',txt:'Frecuentes'};}
+function cutSiestasTard(n,age){if(n==null)return null;if(age!=null&&age<6)return{lvl:'info',txt:'No se valora (< 6 años)'};return n<1?{lvl:'good',txt:'Ninguna'}:{lvl:'warn',txt:n===1?'1 tardía':n+' tardías'};}
+// DLMO estimado (ítem 5b de actigrafía): habitual entre las 19 y las 24 h; antes, fase adelantada; después, retrasada.
+// No se valora antes de los 12 años (la fase infantil es más temprana; actigrafía tampoco la comenta en sus frases).
+function cutDLMO(v,age){if(v==null)return null;if(age!=null&&age<12)return{lvl:'info',txt:'No se valora (< 12 años)'};
+  let h=v/60; if(h<12)h+=24; if(h<19)return{lvl:'warn',txt:'Adelantado (antes de las 19 h)',dir:'adv'}; if(h>24)return{lvl:'warn',txt:'Retrasado (después de las 24 h)',dir:'del'};
+  return{lvl:'good',txt:'Habitual (19-24 h)'};}
 
 // estilo de color para una evaluación {lvl}
 const lvlColor=ev=>!ev?'var(--mist)':ev.lvl==='info'?'var(--slate)':ev.lvl==='good'?'var(--good)':ev.lvl==='warn'?'var(--warn)':'var(--bad)';
@@ -5022,7 +5058,8 @@ function _metricasGd(d){
   let napMin=0; (day.slots||[]).forEach(v=>{ if(v==='n')napMin+=30; }); { const _sm=_siestaMin(d); if(_sm!=null) napMin=_sm; }   // v4.9.9: siestas anotadas
   const bedMin=clk(b), riseMin=clk(r), sleepStart=clk(on), sleepEnd=clk(f);
   let preBedMin=0; { const sp=_siestasYPrevias(d,bedMin); if(sp){ napMin=sp.nap; preBedMin=sp.prev; } }   // v5.1.0
-  return {sleepMin:tst,napMin,preBedMin,waso,nWake,nWakeTot,twt:sol+waso+wakeLat,tib,tst,se:tib>0?Math.min(100,tst/tib*100):null,
+  const _cs=_conteoSiestas(d,bedMin);
+  return {sleepMin:tst,napMin,napN:_cs.n,napTard:_cs.tard,preBedMin,waso,nWake,nWakeTot,twt:sol+waso+wakeLat,tib,tst,se:tib>0?Math.min(100,tst/tib*100):null,
     sleepStart,sleepEnd,bedMin,riseMin,sol,wakeLat,midSleep:clk(on+(f-on)/2),sd:f-on,
     endSlot:(((Math.ceil(f/30)-1)%48)+48)%48, riseSlot:(day.ups||[])[0]!=null?day.ups[0]:null,
     bedDisp:bedMin, riseDisp:riseMin, nArrows:2, nEvents:evDelDia(day).length, hasData:true, fuente:'editor'};
@@ -5086,7 +5123,8 @@ function dayMetrics(d){
   // y de levantarse (para la adherencia «a tiempo» de v4.9.0)
   const sd=bestStart!=null?(bestEnd-bestStart+1)*30:null;
   let preBedMin=0; { const sp=_siestasYPrevias(d,bedMin!=null?bedMin:sleepStart); if(sp){ napMin=sp.nap; preBedMin=sp.prev; } }   // v5.1.0
-  return{sleepMin,napMin,preBedMin,waso,nWake,nWakeTot:nWake,twt,tib,tst,se,sleepStart,sleepEnd,bedMin,riseMin,sol,wakeLat,midSleep,sd,
+  const _cs=_conteoSiestas(d,bedMin!=null?bedMin:sleepStart);
+  return{sleepMin,napMin,napN:_cs.n,napTard:_cs.tard,preBedMin,waso,nWake,nWakeTot:nWake,twt,tib,tst,se,sleepStart,sleepEnd,bedMin,riseMin,sol,wakeLat,midSleep,sd,
     endSlot:bestEnd, riseSlot:risePos,
     bedDisp:bedMin!=null?bedMin:sleepStart, riseDisp:riseMin!=null?riseMin:sleepEnd,
     nArrows:(state[d].downs||[]).length+(state[d].ups||[]).length,
@@ -5174,7 +5212,7 @@ function renderAnalysis(){
   const agg=arr=>{const dd=arr.filter(x=>x.hasData);const bed=circularStats(dd.map(x=>x.bedDisp)),rise=circularStats(dd.map(x=>x.riseDisp));
     const evSum=arr.reduce((s,x)=>s+(x.nEvents||0),0);
     const ms=circularStats(dd.map(x=>x.midSleep));
-    return{n:dd.length,tst:mean(dd.map(x=>x.tst)),tstSd:sdf(dd.map(x=>x.tst)),se:mean(dd.map(x=>x.se)),waso:mean(dd.map(x=>x.waso)),tib:mean(dd.map(x=>x.tib)),nap:mean(dd.map(x=>x.napMin)),
+    return{n:dd.length,tst:mean(dd.map(x=>x.tst)),tstSd:sdf(dd.map(x=>x.tst)),se:mean(dd.map(x=>x.se)),waso:mean(dd.map(x=>x.waso)),tib:mean(dd.map(x=>x.tib)),nap:mean(dd.map(x=>x.napMin)),napN:mean(dd.map(x=>x.napN)),napTard:dd.reduce((s,x)=>s+(x.napTard||0),0),
       sol:mean(dd.map(x=>x.sol)),wakeLat:mean(dd.map(x=>x.wakeLat)),bed:bed.mean,bedSd:bed.sd,rise:rise.mean,riseSd:rise.sd,
       nWake:mean(dd.map(x=>x.nWake)),nWakeTot:mean(dd.map(x=>x.nWakeTot)),twt:mean(dd.map(x=>x.twt)),
       mid:ms.mean,midSd:ms.sd,
@@ -5283,14 +5321,18 @@ function renderAnalysis(){
     <div class="scroll"><table class="summary">
       <thead><tr><th>Indicador</th><th>Interpretación</th><th>Valor</th><th>Valoración</th></tr></thead>
       <tbody>
-        ${regRow('Desviación de la duración del sueño (TST)', total.tstSd==null?'—':'±'+r2(total.tstSd)+' min', cutVar(total.tstSd), 'Variabilidad de cuánto se duerme cada noche.', '11')}
-        ${regRow('Desviación de la hora de acostarse', '±'+r2(total.bedSd||0)+' min', cutVar(total.bedSd), 'Regularidad de la hora de inicio.', '11')}
-        ${regRow('Desviación de la hora de levantarse', '±'+r2(total.riseSd||0)+' min', cutVar(total.riseSd), 'Regularidad de la hora de despertar.', '11')}
-        ${regRow('Variabilidad horaria global (DE)', '±'+r2(maxTimingSd)+' min', cutVar(maxTimingSd), 'La mayor de las desviaciones de horario; >60 min indica irregularidad.', '11')}
+        ${regRow('Desviación de la duración del sueño (TST)', total.tstSd==null?'—':'±'+r2(total.tstSd)+' min', cutTstSd(total.tstSd), 'Variabilidad de cuánto se duerme cada noche: ≤ 60 min estable, 61-90 límite, > 90 variable. Mismo criterio que el informe de actigrafía.', '22')}
+        ${regRow('Desviación del punto medio del sueño (DE)', total.midSd==null?'—':'±'+r2(total.midSd)+' min', cutMidSd(total.midSd), 'Medida de la regularidad: ≤ 60 min regular, 61-90 límite, > 90 irregular. Mismo criterio que el informe de actigrafía.', '22')}
+        ${regRow('Desviación de la hora de acostarse', '±'+r2(total.bedSd||0)+' min', null, 'Dato descriptivo: la regularidad se valora con el punto medio.', '11')}
+        ${regRow('Desviación de la hora de levantarse', '±'+r2(total.riseSd||0)+' min', null, 'Dato descriptivo: la regularidad se valora con el punto medio.', '11')}
         ${regRow('Índice de regularidad del sueño (SRI)', (SRI==null?'—':r2(SRI))+'<div style="font-size:.72rem;color:var(--mist);font-weight:400;white-space:nowrap">'+sriD.pares+'/'+sriD.posibles+' pares ('+sriD.pct+' %)</div>', sriD.suficiente?cutSRI(SRI):{lvl:'info',txt:'Datos insuficientes'}, 'Concordancia sueño/vigilia entre días consecutivos (−100 a +100). Mide el cambio <b>día a día</b>, no la dispersión de horarios entre semanas. Orientativo; requiere ≥ '+sriD.min+' pares de días con datos.'+(sriD.suficiente?'':' <b>Este diario tiene '+sriD.pares+'.</b>'), '10,20')}
         ${regRow('IS del diario (sueño/vigilia)', IS==null?'—':r2(IS), null, 'Estabilidad interdiaria: reproducibilidad del patrón de 24 h (0 irregular – 1 estable), calculada con el sueño y la vigilia del diario. No es comparable con el IS de la actigrafía, que se calcula con la actividad.', '16')}
         ${regRow('Jet-lag social (|MSF−MSW|)', jetSocial==null?'—':fmtHM(Math.abs(jetSocial)), cutSJL(jetSocial), 'Desfase del punto medio entre laborables y festivos.', '8,9')}
         ${regRow('Jet-lag social corregido (SJLsc)', jetSocialSc==null?'—':fmtHM(Math.abs(jetSocialSc)), cutSJL(jetSocialSc), 'Fórmula de Jankowski: excluye la deuda de sueño de los laborables.'+(sjlMetodo?' Calculado como '+SJLSC_METODO[sjlMetodo]+'.':''), '17')}
+        ${(()=>{ const de=deudaSemanal(lab.tst,fes.tst), ns=total.napN==null?null:total.napN*7;
+          return regRow('Deuda de sueño semanal (MCTQ)', de==null?'—':fmtHM(de), cutDeuda(de), 'Lo que falta en la semana respecto a la media ponderada 5:2 del sueño nocturno de laborables y festivos. Normal: menos de 2 h.', '23')
+            + regRow('Siestas por semana', ns==null?'—':r2(ns), cutSiestasSem(ns,age), 'Más de 2 por semana se consideran frecuentes (no se valora antes de los 6 años). No cuenta el sueño de las 2 h antes de acostarse.', '')
+            + regRow('Siestas que empiezan desde las 16:00', total.napTard==null?'—':String(total.napTard), cutSiestasTard(total.napTard,age), 'Total del registro. Restan presión de sueño para la noche.', ''); })()}
       </tbody>
     </table></div>
     <p class="secnote" style="margin-top:10px"><b>Nota:</b> las medias de las métricas son fiables con 3 semanas, pero los índices de variabilidad ganan estabilidad con registros más largos; interprétense con cautela en un único diario. El SRI y la IS se calculan aquí sobre el diario autorreferido con resolución de 30 min; los valores publicados proceden sobre todo de actigrafía y dependen del programa de cálculo (con los mismos datos pueden diferir unos 18 puntos), por lo que no son comparables con los de esta herramienta: el SRI es más útil para seguir al mismo paciente con el mismo método.<sup>20</sup></p>`);
@@ -5443,7 +5485,7 @@ function renderAnalysis(){
                      bad:'color:#7d271b;background:#fceae7;border-color:#e6bcb4'}[reliab.lvl];
 
   html+=sec('Cronotipo y estimación de DLMO', `
-    <p class="sub">Cronotipo: punto medio del sueño en días libres corregido por la deuda de sueño (cuestionario de Múnich, MCTQ), clasificado por edad. DLMO: hora media de dormirse en días libres − 2 h. Criterios comunes con el informe de actigrafía.</p>
+    <p class="sub">Cronotipo: punto medio del sueño en días libres corregido por la deuda de sueño (cuestionario de Múnich, MCTQ), clasificado por edad. DLMO: hora media de dormirse en días libres − 2 h; se considera habitual entre las 19 y las 24 h (desde los 12 años). Criterios comunes con el informe de actigrafía.</p>
     <div style="font-size:.82rem;border:1px solid;border-radius:9px;padding:10px 12px;margin-bottom:12px;line-height:1.5;${reliabStyle}">
       <b>Fiabilidad de la estimación:</b> ${reliab.txt}
     </div>
@@ -5451,7 +5493,7 @@ function renderAnalysis(){
       <div class="kpi"><div class="v">${fmtClock(MSF)}</div><div class="l">MSF · punto medio en días libres</div><div class="x">${usedFreeDays?'desde '+fes.n+' festivo(s)':'sin festivos: global'}</div></div>
       <div class="kpi"><div class="v">${fmtClock(MSFsc)}</div><div class="l">MSFsc · corregido por déficit</div><div class="x">${sleepDebtCorr>0?'−'+r2(sleepDebtCorr)+' min corrección':'sin corrección'}</div></div>
       <div class="kpi"><div class="v" style="font-size:1.1rem;color:${chrono?chrono.c:'var(--mist)'}">${chrono?chrono.t:'—'}</div><div class="l">Cronotipo estimado</div></div>
-      <div class="kpi"><div class="v">${fmtClock(DLMO)}</div><div class="l">DLMO estimado (aprox.)</div><div class="x bad">estimación indirecta</div></div>
+      <div class="kpi"><div class="v">${fmtClock(DLMO)}</div><div class="l">DLMO estimado (aprox.)</div><div class="x bad">estimación indirecta</div>${(()=>{const e=cutDLMO(DLMO,age);return e?`<div class="x" style="color:${lvlColor(e)};font-weight:600">${e.txt}</div>`:'';})()}</div>
     </div>
     <div class="secnote" style="margin:6px 0 0">
       <b>Importante:</b> el <b>DLMO</b> (inicio de secreción de melatonina con luz tenue) solo se mide con exactitud mediante muestras de saliva o sangre en condiciones controladas. El valor mostrado es una <b>estimación indirecta</b> a partir de la hora media de dormirse en los días libres (regla aproximada DLMO ≈ inicio del sueño − 2 h, la misma que en actigrafía) y tiene un margen de error individual amplio; sirve solo como orientación, no como medida clínica. El <b>cronotipo</b> (MSFsc, fórmula del MCTQ con la semana ponderada 5:2) se clasifica en 5 categorías con cortes según la edad, igual que en actigrafía; es una estimación validada pero asume que los días festivos reflejan el sueño libre sin despertador; interprétese en el contexto clínico.
@@ -5465,9 +5507,11 @@ function renderAnalysis(){
       <tbody>${rows.map(r=>`<tr><td class="lab">${r[0]}</td><td>${r[1]}</td><td>${r[2]}</td><td style="font-weight:600">${r[3]}</td></tr>`).join('')}</tbody>
     </table></div>
     <div style="font-size:.86rem;color:var(--slate);line-height:1.6;margin-top:12px">
-      ${jetSocial!=null&&Math.abs(jetSocial)>=60?`<b>Jet-lag social (MSF−MSW):</b> el punto medio del sueño se desplaza ${r2(Math.abs(jetSocial))} min entre laborables y festivos (≥60 min se considera marcado).${cite('8,9')} Sugiere desincronización del ritmo circadiano por diferencia de horarios; valorar regularizar acostarse y levantarse también en festivos.`
-        : jetSocial!=null?`<b>Jet-lag social (MSF−MSW):</b> el punto medio del sueño varía ${r2(Math.abs(jetSocial))} min entre laborables y festivos (dentro de lo habitual, <60 min).${cite('8,9')}`
+      ${jetSocial!=null&&Math.abs(jetSocial)>=120?`<b>Jet-lag social (MSF−MSW):</b> el punto medio del sueño se desplaza ${r2(Math.abs(jetSocial))} min entre laborables y festivos (marcado, 2 h o más).${cite('8,9')} Sugiere desincronización del ritmo circadiano por diferencia de horarios; valorar regularizar acostarse y levantarse también en festivos.`
+        : jetSocial!=null&&Math.abs(jetSocial)>=60?`<b>Jet-lag social (MSF−MSW):</b> el punto medio del sueño se desplaza ${r2(Math.abs(jetSocial))} min entre laborables y festivos (leve, entre 1 y 2 h).${cite('8,9')} Conviene acercar los horarios de los festivos a los de los laborables.`
+        : jetSocial!=null?`<b>Jet-lag social (MSF−MSW):</b> el punto medio del sueño varía ${r2(Math.abs(jetSocial))} min entre laborables y festivos (sin jet-lag social, menos de 1 h).${cite('8,9')}`
         : 'Faltan datos de laborables y festivos para estimar el jet-lag social.'}
+      ${(()=>{ const de=deudaSemanal(lab.tst,fes.tst); return de==null?'':`<br><b>Deuda de sueño semanal (MCTQ):</b> ${fmtHM(de)}${de>=120?', 2 h o más: '+(lab.tst<fes.tst?'en los laborables se duerme menos de lo que se recupera en los festivos':'en los festivos se duerme menos que en los laborables'):' (menos de 2 h)'}.${cite('23')}`; })()}
       ${(lab.tst!=null&&fes.tst!=null&&Math.abs(fes.tst-lab.tst)>=60)?`<br>El sueño total difiere ${r2(Math.abs(fes.tst-lab.tst))} min: posible déficit acumulado en laborables que se compensa en festivos.`:''}
     </div>`}`, {open:false});
 
@@ -5622,15 +5666,16 @@ function clinicalReport(D){
   // -- 3. Horarios, regularidad y ritmo circadiano --
   let circ=[];
   circ.push(`Horario medio: se acuesta a las <b>${cl(total.bed)}</b> y se levanta a las <b>${cl(total.rise)}</b>; punto medio del sueño a las <b>${cl(total.mid)}</b>.`);
-  const varEv=cutVar(maxTimingSd);
-  circ.push(`La variabilidad horaria noche a noche es de ±${r2(maxTimingSd)} min${varEv?` (${varEv.txt.toLowerCase()})`:''}${maxTimingSd>60?', lo que indica un patrón de sueño <b>irregular</b> que puede contribuir a las quejas y conviene estabilizar':''}.`);
+  const varEv=cutMidSd(total.midSd);   // v5.1.0: regularidad con la DE del punto medio, como actigrafía
+  if(total.midSd!=null) circ.push(`El punto medio del sueño varía ±${r2(total.midSd)} min de una noche a otra${varEv?` (${varEv.txt.toLowerCase()})`:''}${varEv&&varEv.lvl==='bad'?', lo que indica un patrón de sueño <b>irregular</b> que puede contribuir a las quejas y conviene estabilizar':varEv&&varEv.lvl==='warn'?', en el límite de lo regular':''}. La hora de acostarse varía ±${r2(total.bedSd||0)} min y la de levantarse ±${r2(total.riseSd||0)} min.`);
   // v4.9.4 (RIRI): el SRI se describe con su disponibilidad de datos y como concordancia día a día, sin juicio normativo
   if(SRI!=null){const sriEv=cutSRI(SRI);
     circ.push(`El índice de regularidad del sueño (SRI) es de <b>${r2(SRI)}</b>${sriEv?` (${sriEv.txt.toLowerCase()} entre días consecutivos, valoración orientativa${sriInfo?`; calculado con ${sriInfo.pares} de ${sriInfo.posibles} pares válidos, ${sriInfo.pct} %`:''})`:''}${IS!=null?` y la estabilidad interdiaria (IS) de ${r2(IS)}`:''}.`+
-      (SRI>=80&&maxTimingSd>60?' Pese a la concordancia alta de un día al siguiente, la desviación de horarios es elevada: sugiere <b>cambios de horario en bloques de varios días</b> (p. ej. turnos rotatorios o semanas con horarios distintos) más que irregularidad diaria.':' Valores bajos reflejan cambios frecuentes del patrón sueño-vigilia de un día al siguiente.'));}
+      (SRI>=80&&total.midSd!=null&&total.midSd>60?' Pese a la concordancia alta de un día al siguiente, la desviación de horarios es elevada: sugiere <b>cambios de horario en bloques de varios días</b> (p. ej. turnos rotatorios o semanas con horarios distintos) más que irregularidad diaria.':' Valores bajos reflejan cambios frecuentes del patrón sueño-vigilia de un día al siguiente.'));}
   else if(sriInfo&&!sriInfo.suficiente){
     circ.push(`No se calcula el índice de regularidad del sueño (SRI): solo hay ${sriInfo.pares} ${sriInfo.pares===1?'par':'pares'} de días consecutivos con datos (se exigen al menos ${sriInfo.min})${IS!=null?`; la estabilidad interdiaria (IS) es de ${r2(IS)}`:''}.`);}
   if(chrono) circ.push(`El cronotipo estimado (MSFsc ${cl(MSFsc)}) es <b>${chrono.t.toLowerCase()}</b>.`);
+  { const dv=cutDLMO(DLMO,age); if(dv&&dv.dir) circ.push(`El DLMO estimado (${cl(DLMO)}) queda ${dv.dir==='adv'?'antes de las 19 h, lo que orienta a una fase circadiana <b>adelantada</b>':'después de las 24 h, lo que orienta a una fase circadiana <b>retrasada</b>'} (estimación indirecta, con un margen individual de 1-2 h).`); }   // v5.1.0
   const sjlEv=cutSJL(jetSocial);
   if(jetSocial!=null){
     circ.push(`El jet-lag social (desfase del punto medio entre laborables y festivos) es de <b>${r2(Math.abs(jetSocial))} min</b>${sjlEv?` (${sjlEv.txt.toLowerCase()})`:''}${jetSocialSc!=null?`; corregido por el sueño según Jankowski (SJLsc${sjlMetodo&&sjlMetodo!=='clasica'?', '+(sjlMetodo==='inicio'?'diferencia de inicios':'diferencia de finales'):', sin corrección aplicable'}) queda en ${r2(Math.abs(jetSocialSc))} min`:''}${Math.abs(jetSocial)>=60?'. Este desajuste recurrente entre el horario biológico y el social puede perpetuar la sintomatología; valorar regularizar los horarios también en días libres':''}.`);
@@ -5653,7 +5698,11 @@ function clinicalReport(D){
     lf.push(`No es posible la comparativa laborable/festivo por falta de uno de los dos grupos. <span style="color:var(--warn)">Marcar los días libres como festivos permitiría estimar el jet-lag social y el cronotipo con mayor validez.</span>`);
   }
   if(total.nPrev>0) lf.push(`Se queda dormido antes de acostarse en ${total.nPrev} noche${total.nPrev>1?'s':''} (sueño que termina en las 2 h previas): se registra aparte y no cuenta como siesta ni en el sueño de 24 h, igual que en actigrafía.`);   // v5.1.0
-  if(total.nap!=null&&total.nap>0) lf.push(`Realiza siestas (media ${r2(total.nap)} min/día); valorar su impacto sobre la presión de sueño nocturna, especialmente si hay insomnio de conciliación.`);
+  { const de=deudaSemanal(lab.tst,fes.tst); if(de!=null&&de>=120) lf.push(`La deuda de sueño semanal estimada (MCTQ) es de <b>${hm(de)}</b>, 2 h o más.`); }   // v5.1.0
+  if(total.nap!=null&&total.nap>0){   // v5.1.0: frecuencia y siestas tardías, como en actigrafía
+    const ns=total.napN==null?null:total.napN*7, nsEv=cutSiestasSem(ns,age), ntEv=cutSiestasTard(total.napTard,age);
+    lf.push(`Realiza siestas (media ${r2(total.nap)} min/día${ns!=null?`; ${r2(ns)} por semana`:''}${total.napTard?`; ${total.napTard} empieza${total.napTard>1?'n':''} desde las 16:00`:''})${(nsEv&&nsEv.lvl==='warn')||(ntEv&&ntEv.lvl==='warn')?`, ${[nsEv&&nsEv.lvl==='warn'?'con una frecuencia elevada (más de 2 por semana)':'',ntEv&&ntEv.lvl==='warn'?'alguna a última hora de la tarde':''].filter(Boolean).join(' y ')}`:''}; valorar su impacto sobre la presión de sueño nocturna, especialmente si hay insomnio de conciliación.`);
+  }
   S.push(['Patrón laborable/festivo y siestas', lf.map(x=>`<p style="margin:0 0 6px">${x}</p>`).join('')]);
 
   // -- 5. Calidad percibida --
@@ -5685,11 +5734,11 @@ function clinicalReport(D){
   if(tstLow) hallazgos.push('sueño insuficiente para la edad');
   if(tstHigh) hallazgos.push('sueño excesivo para la edad');
   if(hiper) hallazgos.push(hiper.corto);
-  if(maxTimingSd>60) hallazgos.push('irregularidad de horarios');
+  if(total.midSd!=null&&total.midSd>90) hallazgos.push('irregularidad de horarios');   // v5.1.0: DE del punto medio > 90 min
   if(jetSocial!=null&&Math.abs(jetSocial)>=120) hallazgos.push('jet-lag social marcado');
   const discord=(total.qs!=null&&total.se!=null)&&((qsP<=40&&total.se>=85)||(qsP>=75&&total.se<80));
   if(discord) hallazgos.push('discordancia entre el sueño percibido y el registrado');
-  const napHigh = total.nap!=null && total.nap>60 && !(age!=null&&age<6);
+  const napHigh = total.nap!=null && !(age!=null&&age<6) && (total.nap>60 || (total.napN!=null&&total.napN*7>2) || total.napTard>0);   // v5.1.0
 
   // Conclusión global
   let concl;
@@ -5709,7 +5758,8 @@ function clinicalReport(D){
   if((wasoEv&&wasoEv.lvl!=='good')||(total.nWake!=null&&total.nWake>2)) recs.push('Limitar líquidos y estimulantes (cafeína, alcohol) en la segunda mitad del día y cuidar el ambiente del dormitorio (oscuridad, temperatura, ruido) para reducir los despertares.');
   if(napHigh) recs.push('Reducir o adelantar las siestas para preservar la presión de sueño nocturna.');
   if(total.nPrev>0) recs.push(`Evitar quedarse dormido antes de acostarse (${total.nPrev} noche${total.nPrev>1?'s':''} con sueño en las 2 h previas): reduce la presión de sueño y dificulta la conciliación; si aparece somnolencia, adelantar la hora de acostarse.`);
-  if(maxTimingSd>60||(jetSocial!=null&&Math.abs(jetSocial)>=60)) recs.push('Aproximar los horarios de los días libres a los laborables para reducir la irregularidad y el jet-lag social.');
+  { const de=deudaSemanal(lab.tst,fes.tst); if(de!=null&&de>=120) recs.push('Aumentar la oportunidad de sueño en los días en que se duerme menos (habitualmente los laborables, adelantando la hora de acostarse) para reducir la deuda de sueño semanal.'); }
+  if((total.midSd!=null&&total.midSd>60)||(jetSocial!=null&&Math.abs(jetSocial)>=60)) recs.push('Aproximar los horarios de los días libres a los laborables para reducir la irregularidad y el jet-lag social.');
   if(chrono&&/vespertino/i.test(chrono.t||'')) recs.push('En el cronotipo vespertino, favorecer la exposición a luz natural por la mañana y reducirla por la noche para adelantar la fase.');
   if(chrono&&/matutino/i.test(chrono.t||'')) recs.push('En el cronotipo matutino con despertar precoz, valorar la exposición a luz por la tarde-noche.');
   if(discord) recs.push('Trabajar las creencias y la preocupación sobre el sueño (componente cognitivo), mostrando al paciente la concordancia entre su registro y su descanso real.');
@@ -5850,7 +5900,11 @@ function buildUnifiedCsv(){
       ['hora_acostarse',t.bed!=null?fmtClock(t.bed):'','reloj'],
       ['hora_levantarse',t.rise!=null?fmtClock(t.rise):'','reloj'],
       ['punto_medio',t.mid!=null?fmtClock(t.mid):'','reloj'],
-      ['variabilidad_horaria',r(A.maxTimingSd),'min'],
+      ['DE_punto_medio',r(t.midSd),'min (≤ 60 regular, > 90 irregular)'],
+      ['variabilidad_horaria',r(A.maxTimingSd),'min (mayor DE de acostarse o levantarse; descriptivo)'],
+      ['deuda_sueno_semanal',r(A.deudaSem),'min (MCTQ; normal < 120)'],
+      ['siestas_por_semana',r(A.napSem),''],
+      ['siestas_tardias',A.napTard==null?'':A.napTard,'desde las 16:00, total del registro'],
       ['SRI_regularidad',r(A.SRI),'-100 a +100 (concordancia día a día)'],
       ['SRI_pares_validos',A.sriInfo?A.sriInfo.pares+'/'+A.sriInfo.posibles:'','pares de días consecutivos con datos (mínimo '+SRI_MIN_PARES+')'],
       ['SRI_datos_disponibles',A.sriInfo?A.sriInfo.pct:'','%'],
@@ -5863,6 +5917,7 @@ function buildUnifiedCsv(){
       ['SJLsc_jankowski',A.jetSocialSc!=null?hm(Math.abs(A.jetSocialSc)):'','h:min'],
       ['SJLsc_metodo',esc(A.sjlMetodo||''),''],
       ['DLMO_estimado',A.DLMO!=null?fmtClock(A.DLMO):'','reloj'],
+      ['DLMO_valoracion',(e=>e?esc(e.txt):'')(cutDLMO(A.DLMO,A.age)),'habitual 19-24 h desde los 12 años'],
       ['ventana_CBTi',hm(A.winTib),'h:min'],
       ['escala_calidad',A.qEsc+(A.qMixto?' (mixta: dias antiguos reescalados)':''),'niveles'],
       ['calidad_sueno_media',r(t.qs),'1-'+A.qEsc],
@@ -6374,7 +6429,7 @@ function analysisData(){
   const qMeanOf=(arr,key)=>{const v=arr.map(x=>qValor(state[x.d],key,QE)).filter(x=>x>=1);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
   const agg=arr=>{const dd=arr.filter(x=>x.hasData);const bed=circularStats(dd.map(x=>x.bedDisp)),rise=circularStats(dd.map(x=>x.riseDisp));
     const evSum=arr.reduce((s,x)=>s+(x.nEvents||0),0);const ms=circularStats(dd.map(x=>x.midSleep));
-    return{n:dd.length,tst:mean(dd.map(x=>x.tst)),tstSd:sdf(dd.map(x=>x.tst)),se:mean(dd.map(x=>x.se)),waso:mean(dd.map(x=>x.waso)),tib:mean(dd.map(x=>x.tib)),nap:mean(dd.map(x=>x.napMin)),
+    return{n:dd.length,tst:mean(dd.map(x=>x.tst)),tstSd:sdf(dd.map(x=>x.tst)),se:mean(dd.map(x=>x.se)),waso:mean(dd.map(x=>x.waso)),tib:mean(dd.map(x=>x.tib)),nap:mean(dd.map(x=>x.napMin)),napN:mean(dd.map(x=>x.napN)),napTard:dd.reduce((s,x)=>s+(x.napTard||0),0),
       sol:mean(dd.map(x=>x.sol)),wakeLat:mean(dd.map(x=>x.wakeLat)),bed:bed.mean,bedSd:bed.sd,rise:rise.mean,riseSd:rise.sd,mid:ms.mean,midSd:ms.sd,
       nWake:mean(dd.map(x=>x.nWake)),nWakeTot:mean(dd.map(x=>x.nWakeTot)),twt:mean(dd.map(x=>x.twt)),
       so:circularStats(dd.map(x=>x.sleepStart)).mean,soff:circularStats(dd.map(x=>x.sleepEnd)).mean,sd:mean(dd.map(x=>x.sd)),
@@ -6395,6 +6450,7 @@ function analysisData(){
   const age=patientAge(getBirthInput().value);
   const adh=adherenciaRegistro(all);
   const _A={all,total,weeks,lab,fes,MSF,MSFsc,corr,chrono:chronoName(MSFsc,age),DLMO,jetSocial,jetSocialSc,sjlMetodo,maxTimingSd,winTib,SRI,sriInfo,IS,age,adh,qEsc:QE,qMixto:qEscDiario().mixto};
+  _A.deudaSem=deudaSemanal(lab.tst,fes.tst); _A.napSem=total.napN==null?null:total.napN*7; _A.napTard=total.napTard;   // v5.1.0
   _A.rusated = ruSated(_A);   // v4.9.3: índice compuesto de salud del sueño (RU-SATED)
   // v4.9.7: modo guiado, patrón propio, factores anotados, ventana de sueño e hitos
   _A.nGuiadas=all.filter(x=>x.hasData&&state[x.d].gd&&_gdCoincide(x.d)).length;
@@ -7058,13 +7114,17 @@ function exportExcel(){
   a2.push(['Despierto tras inicio (WASO)',R2(T.waso)+' min',evtxt(cutWASO(T.waso,AG)),'umbral por edad (ref. 3,14)']);
   a2.push(['Nº despertares ≥ 5 min (NWAK)',R2(T.nWake),evtxt(cutNWAK(T.nWake,AG)),'NSF: ≤ 1 normal (≤ 2 desde 65 años), ≥ 4 frecuentes (ref. 21)']);
   a2.push(['Tiempo total despierto (TWT)',R2(T.twt)+' min','','ref. 1']);
-  a2.push(['Variabilidad del TST (DE)',R2(T.tstSd)+' min',evtxt(cutVar(T.tstSd)),'>60 min irregular (ref. 11)']);
-  a2.push(['Variabilidad horaria (DE)',R2(A.maxTimingSd)+' min',evtxt(cutVar(A.maxTimingSd)),'>60 min irregular (ref. 10,11)']);
+  a2.push(['Variabilidad del TST (DE)',R2(T.tstSd)+' min',evtxt(cutTstSd(T.tstSd)),'≤ 60 min estable, > 90 variable (ref. 22)']);
+  a2.push(['DE del punto medio del sueño',R2(T.midSd)+' min',evtxt(cutMidSd(T.midSd)),'≤ 60 min regular, > 90 irregular (ref. 22)']);
+  a2.push(['Variabilidad horaria (mayor DE de acostarse o levantarse)',R2(A.maxTimingSd)+' min','','dato descriptivo (ref. 11)']);
   a2.push(['Índice de regularidad (SRI)',R2(A.SRI),sriEvTxt(A.SRI,A.sriInfo),'−100 a +100; ↑ más concordancia día a día; requiere ≥ '+SRI_MIN_PARES+' pares; no comparable con actigrafía (ref. 10,20)']);
   a2.push(['IS del diario (sueño/vigilia)',R2(A.IS),'','0 (irregular) - 1 (estable); no comparable con el IS de actigrafía (actividad) (ref. 10,11)']);
   a2.push(['Salud del sueño RU-SATED',(A.rusated&&A.rusated.nEval?A.rusated.score+'/'+A.rusated.nEval:'—'),(A.rusated?A.rusated.dims.map(d=>d.clave+(d.ok===null?'?':d.ok?'+':'-')).join(' '):''),'Nº de dimensiones saludables (R S A T E D); ↑ mejor (ref. 18,19)']);
   a2.push(['Jet-lag social (|MSF−MSW|)',A.jetSocial==null?'':HM(Math.abs(A.jetSocial)),evtxt(cutSJL(A.jetSocial)),'≥1h leve, ≥2h marcado (ref. 8,9)']);
   a2.push(['Jet-lag social corregido (SJLsc)',A.jetSocialSc==null?'':HM(Math.abs(A.jetSocialSc)),evtxt(cutSJL(A.jetSocialSc)),'corrige déficit de sueño (ref. 9)']);
+  a2.push(['Deuda de sueño semanal (MCTQ)',A.deudaSem==null?'':HM(A.deudaSem),evtxt(cutDeuda(A.deudaSem)),'normal < 2 h (ref. 23)']);
+  a2.push(['Siestas por semana',R2(A.napSem),evtxt(cutSiestasSem(A.napSem,AG)),'> 2 frecuentes; no se valora antes de 6 años']);
+  a2.push(['Siestas desde las 16:00 (total)',A.napTard==null?'':A.napTard,evtxt(cutSiestasTard(A.napTard,AG)),'alguna = tardías; no se valora antes de 6 años']);
   a2.push(['Ventana de sueño sugerida (CBT-I)',HM(A.winTib),'TST + 50% tiempo despierto, mín. 5h','ref. 4,6']);
   a2.push(['Cronotipo (MSFsc)',A.chrono,C(A.MSFsc),'MCTQ (ref. 7)']);
   a2.push([]);
@@ -7097,7 +7157,7 @@ function exportExcel(){
   a2.push(['MSF (punto medio en días libres)',C(A.MSF)]);
   a2.push(['MSFsc (corregido por déficit)',C(A.MSFsc),A.corr>0?'corrección −'+R2(A.corr)+' min':'sin corrección']);
   a2.push(['Cronotipo estimado',A.chrono]);
-  a2.push(['DLMO estimado (aprox., = dormirse en días libres − 2 h)',C(A.DLMO),'ESTIMACIÓN INDIRECTA — no sustituye medición real']);
+  a2.push(['DLMO estimado (aprox., = dormirse en días libres − 2 h)',C(A.DLMO),'ESTIMACIÓN INDIRECTA — no sustituye medición real',evtxt(cutDLMO(A.DLMO,A.age))]);
   a2.push(['Días festivos registrados',A.fes.n,A.fes.n===0?'sin festivos: poco fiable':A.fes.n<3?'orientativo (<3)':'base suficiente']);
   // v4.9.9: patrón propio y acontecimientos anotados
   a2.push([]);
@@ -7161,7 +7221,7 @@ async function exportAllPatients(){
   const head=['Paciente','ID','Género','Categoría','Edad','Inicio registro','Días con datos',
     'TST noct. (h:min)','Siesta (min)','TST 24h (h:min)','Valoración TST','TIB (h:min)','Eficiencia %','Valoración SE',
     'Latencia sueño (min)','Valoración SOL','Despertar terminal (min)','Valoración','WASO (min)','Valoración WASO','Nº despertares ≥ 5 min','Tiempo despierto total (min)',
-    'Acostarse','Levantarse','Punto medio','Variab. horaria (min)','SRI','SRI pares válidos','IS del diario (sueño/vigilia)','Jet-lag social (h:min)','SJLsc (h:min)',
+    'Acostarse','Levantarse','Punto medio','DE punto medio (min)','Regularidad','Variab. horaria (min)','SRI','SRI pares válidos','IS del diario (sueño/vigilia)','Jet-lag social (h:min)','SJLsc (h:min)',
     'Cronotipo (MSFsc)','Ventana CBT-I (h:min)','Calidad sueño (de 10)','Calidad despertar (de 10)','Estado día (de 10)','Escala original de calidad',
     'Noches anotadas en el editor','Noches fuera de su patrón','Acontecimientos anotados (noches)'];   // v4.9.9: sin ventana ni hitos
   const rows=[head];
@@ -7185,7 +7245,7 @@ async function exportAllPatients(){
         R2(m.se), evtxt(cutSE(m.se,age)),
         R2(m.sol), evtxt(cutSOL(m.sol,age)), R2(m.wakeLat), evtxt(cutWakeLat(m.wakeLat,age)),
         R2(m.waso), evtxt(cutWASO(m.waso,age)), R2(m.nWake), R2(m.twt),
-        C(m.bed), C(m.rise), C(m.mid), R2(m.maxTimingSd), R2(m.SRI), m.sriPares==null?'':m.sriPares+'/'+(DAYS-1), R2(m.IS),
+        C(m.bed), C(m.rise), C(m.mid), R2(m.midSd), evtxt(cutMidSd(m.midSd)), R2(m.maxTimingSd), R2(m.SRI), m.sriPares==null?'':m.sriPares+'/'+(DAYS-1), R2(m.IS),
         m.jetSocial==null?'':HM(Math.abs(m.jetSocial)), m.jetSocialSc==null?'':HM(Math.abs(m.jetSocialSc)),
         chronoName(m.MSFsc), HM(m.winTib), R2(qDiezN(m.qs,5)), R2(qDiezN(m.qd,5)), R2(qDiezN(m.qe,5)), m.qEscTxt||'',
         ...(()=>{ const x=extrasDeRegistro(obj); return [x.nGuiadas, x.desv==null?'':x.desv, x.factores]; })()
@@ -7257,7 +7317,7 @@ function metricsOfState(st){
     const MSFsc=circadianoMCTQ(_ag(lab),_ag(fes),_ag(dd)).MSFsc;
     return{n:dd.length,tst,tstSd:sdf(dd.map(x=>x.tst)),se:mean(dd.map(x=>x.se)),sol:mean(dd.map(x=>x.sol)),
       wakeLat:mean(dd.map(x=>x.wakeLat)),waso:mean(dd.map(x=>x.waso)),nWake:mean(dd.map(x=>x.nWake)),twt,nap:mean(dd.map(x=>x.napMin)),tib:mean(dd.map(x=>x.tib)),
-      bed:bed.mean,bedSd:bed.sd,rise:rise.mean,riseSd:rise.sd,mid:ms.mean,
+      bed:bed.mean,bedSd:bed.sd,rise:rise.mean,riseSd:rise.sd,mid:ms.mean,midSd:ms.sd,
       maxTimingSd:Math.max(bed.sd||0,rise.sd||0),jetSocial:js,
       // v4.8.1: SJLsc de Jankowski con los inicios, finales y duraciones de laborables y festivos
       jetSocialSc:sjlCorrected({so:circularStats(lab.map(x=>x.sleepStart)).mean,soff:circularStats(lab.map(x=>x.sleepEnd)).mean,sd:mean(lab.map(x=>x.sd)),mid:labMid},
@@ -7288,13 +7348,13 @@ function renderLongitudinal(periods){
     ['Nº despertares ≥ 5 min (NWAK)', p=>R2(p.nWake), false],
     ['Tiempo despierto (TWT)', p=>p.twt==null?'—':R2(p.twt)+'′', false],
     ['Punto medio del sueño', p=>C(p.mid), null],
-    ['Variabilidad horaria (DE)', p=>R2(p.maxTimingSd)+'′', false],
+    ['DE del punto medio', p=>p.midSd==null?'—':R2(p.midSd)+'′', false],
     ['Jet-lag social', p=>p.jetSocial==null?'—':HM(Math.abs(p.jetSocial)), false],
     ['Calidad sueño (de 10)', p=>R2(qDiezN(p.qs,5)), true],   // v4.9.9: sobre 10
     ['Estado diurno (de 10)', p=>R2(qDiezN(p.qe,5)), true],
     ['Ventana CBT-I sugerida', p=>HM(p.winTib), null],
   ];
-  const numFns={'Sueño total (TST)':p=>p.tst,'Eficiencia (SE %)':p=>p.se,'Latencia de sueño (SOL)':p=>p.sol,'Despertar terminal':p=>p.wakeLat,'WASO':p=>p.waso,'Nº despertares ≥ 5 min (NWAK)':p=>p.nWake,'Tiempo despierto (TWT)':p=>p.twt,'Variabilidad horaria (DE)':p=>p.maxTimingSd,'Calidad sueño (de 10)':p=>qDiezN(p.qs,5),'Estado diurno (de 10)':p=>qDiezN(p.qe,5)};
+  const numFns={'Sueño total (TST)':p=>p.tst,'Eficiencia (SE %)':p=>p.se,'Latencia de sueño (SOL)':p=>p.sol,'Despertar terminal':p=>p.wakeLat,'WASO':p=>p.waso,'Nº despertares ≥ 5 min (NWAK)':p=>p.nWake,'Tiempo despierto (TWT)':p=>p.twt,'DE del punto medio':p=>p.midSd,'Calidad sueño (de 10)':p=>qDiezN(p.qs,5),'Estado diurno (de 10)':p=>qDiezN(p.qe,5)};
   // v4.8.1: la etiqueta procede del nombre del archivo o del paciente: se escapa
   let head=`<th>Métrica</th>${periods.map(p=>`<th>${escHtml(p.label)}</th>`).join('')}${periods.length>1?'<th>Tendencia</th>':''}`;
   let body=defs.map(([name,fmt,goodUp])=>{
@@ -7314,7 +7374,7 @@ function renderLongitudinal(periods){
     if(dSE!=null&&Math.abs(dSE)>=5) synth.push(`La eficiencia del sueño ${dSE>0?'ha mejorado':'ha empeorado'} ${Math.abs(Math.round(dSE))} puntos entre el primer y el último periodo.`);
     const dTst=(l.tst!=null&&f.tst!=null)?l.tst-f.tst:null;
     if(dTst!=null&&Math.abs(dTst)>=30) synth.push(`El tiempo total de sueño ${dTst>0?'ha aumentado':'ha disminuido'} ${Math.abs(Math.round(dTst))} min de media.`);
-    const dVar=(l.maxTimingSd!=null&&f.maxTimingSd!=null)?l.maxTimingSd-f.maxTimingSd:null;
+    const dVar=(l.midSd!=null&&f.midSd!=null)?l.midSd-f.midSd:null;   // v5.1.0: DE del punto medio
     if(dVar!=null&&Math.abs(dVar)>=15) synth.push(`La regularidad horaria ${dVar<0?'ha mejorado (menos variabilidad)':'ha empeorado (más variabilidad)'}.`);
     if(!synth.length) synth.push('No se observan cambios marcados entre los periodos cargados; el patrón se mantiene relativamente estable.');
   }

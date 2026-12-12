@@ -30,14 +30,34 @@ El WASO y el despertar terminal mantienen sus cortes por edad (el WASO de actigr
 da más minutos), y el SRI sus propios cortes. El «IS» pasa a llamarse «IS del diario (sueño/vigilia)», porque
 no es comparable con el IS de actigrafía, que se calcula con la actividad.
 
-Ya coincidían antes y no cambian: jet-lag social (MSF − MSW), SRI (200·P − 100), regularidad del punto
-medio (DE, corte de 60 min) y la clasificación de las noches laborables y festivas (cuenta el día en
+Ya coincidían antes y no cambian: jet-lag social (MSF − MSW), SRI (200·P − 100) y la clasificación de las noches laborables y festivas (cuenta el día en
 que se despierta).
+
+## Tercera ronda: regularidad, jet-lag y parámetros que solo tenía actigrafía (12-12-2026)
+
+| Qué | Antes | Ahora (en las dos aplicaciones) |
+|-----|-------|---------------------------------|
+| Regularidad | Diario: la mayor DE de acostarse o levantarse (≤ 30 regular, > 60 muy variable). Actigrafía: ítem 4d con la DE del punto medio, pero las frases con la de acostarse y levantarse | DE del punto medio del sueño (Huang y Redline 2019): regular ≤ 60 min, límite 61-90, irregular > 90. Las DE de acostarse y de levantarse quedan como dato descriptivo |
+| Variabilidad de la duración | Diario: DE del TST, ≤ 30 regular, > 60 muy variable. Actigrafía: estable si el rango ≤ 2 h | DE del sueño nocturno: estable ≤ 60 min, límite 61-90, variable > 90 |
+| Jet-lag social | Diario: 3 niveles. Actigrafía: sin desplazamiento por debajo de 2 h | 3 niveles: sin jet-lag < 1 h, leve 1-2 h, marcado ≥ 2 h (el ítem 4c de actigrafía sigue puntuando con 2 h) |
+| Deuda de sueño semanal | Solo actigrafía | MCTQ con el sueño nocturno medio de laborables y festivos (semana 5:2); normal < 2 h |
+| Siestas por semana | Solo actigrafía | Más de 2 por semana, frecuentes; no se valora antes de los 6 años |
+| Siestas tardías | Solo actigrafía | Las que empiezan desde las 16:00; alguna en el registro = tardías; no se valora antes de los 6 años |
+| Rango del DLMO | Solo actigrafía | Habitual entre las 19 y las 24 h; antes, adelantado; después, retrasado; no se valora antes de los 12 años |
+| SJLsc (Jankowski) | Solo el diario | También en actigrafía, con la misma fórmula (informativo) |
+
+En el diario aparecen en la tabla «Indicadores de regularidad», en el recuadro del DLMO, en el resumen para la
+consulta, en el texto clínico, en la exportación de datos y en el Excel («Análisis» y «Pacientes»). Siestas y
+deuda también entran en las recomendaciones. La «Variabilidad horaria» se sigue exportando como dato descriptivo.
+
+Efecto en los casos de demostración: «Retraso de fase» pasa de «muy variable» (DE de acostarse 98 min) a
+regular (DE del punto medio 53 min), con deuda de 5 h y DLMO retrasado; «Ritmo irregular» y «Trabajo a
+turnos» siguen irregulares; la anciana de 80 años y la hipersomnia muestran siestas frecuentes y tardías.
 
 **Compatibilidad.** Los diarios se guardan con la misma versión de datos que la v5.0.0 (4.9.9 con un
 solo diario; 5.0.0 con varios), así que se abren enteros en la raíz y al revés. Los enlaces y QR de
 acceso que se generen desde esta carpeta llevan a esta versión: para probarla, mejor no dar accesos a
 pacientes desde aquí.
 
-**Pruebas.** `tests/v510.test.js` cubre los cambios de las dos rondas. Las demás pruebas son las de la v5.0.0, con
+**Pruebas.** `tests/v510.test.js` cubre los cambios de las tres rondas. Las demás pruebas son las de la v5.0.0, con
 el número de versión actualizado.

@@ -168,3 +168,74 @@ test('despertares del editor: cuentan los de 5 min o más; el total se muestra a
   assert.match(txt, /IS del diario \(sueño\/vigilia\)/);
   assert.deepEqual(app.errors, []);
 });
+
+// ---------- tercera ronda (12-12-2026): regularidad, jet-lag leve y parámetros que solo tenía actigrafía ----------
+test('regularidad con la DE del punto medio (60/90), deuda semanal MCTQ, siestas y rango del DLMO: mismos cortes que actigrafía', async () => {
+  const app = await loadApp();
+  const e = x => app.evj(x);
+  assert.equal(e('cutMidSd(60)').lvl, 'good'); assert.equal(e('cutMidSd(61)').txt, 'Límite');
+  assert.equal(e('cutMidSd(90)').lvl, 'warn'); assert.equal(e('cutMidSd(91)').txt, 'Irregular');
+  // 7 h entre semana y 9 h en festivos: semana 5:2 = 454,3 min; faltan 34,3 min × 5 laborables = 171,4 min
+  assert.ok(Math.abs(e('deudaSemanal(420,540)') - (3180 / 7 - 420) * 5) < 1e-9);
+  assert.equal(e('cutDeuda(deudaSemanal(420,540))').lvl, 'warn');
+  // si en festivos se duerme menos, la deuda está en los 2 festivos
+  assert.ok(Math.abs(e('deudaSemanal(480,420)') - (480 - 3240 / 7) * 0 - (3240 / 7 - 420) * 2) < 1e-9);
+  assert.equal(e('cutDeuda(119)').lvl, 'good'); assert.equal(e('deudaSemanal(null,420)'), null);
+  assert.equal(e('cutSiestasSem(2,40)').lvl, 'good'); assert.equal(e('cutSiestasSem(2.1,40)').txt, 'Frecuentes');
+  assert.equal(e('cutSiestasSem(7,4)').lvl, 'info');   // menores de 6 años: no se valora
+  assert.equal(e('cutSiestasTard(0,40)').lvl, 'good'); assert.equal(e('cutSiestasTard(2,40)').txt, '2 tardías');
+  assert.equal(e('cutSiestasTard(3,5)').lvl, 'info');
+  assert.equal(e(`cutDLMO(${h(18, 55)},40)`).dir, 'adv');
+  assert.equal(e(`cutDLMO(${h(23)},40)`).lvl, 'good');
+  assert.equal(e(`cutDLMO(0,40)`).lvl, 'good');          // 24:00 aún es habitual
+  assert.equal(e(`cutDLMO(${h(0, 30)},40)`).dir, 'del');
+  assert.equal(e(`cutDLMO(${h(18)},8)`).lvl, 'info');    // antes de los 12 años no se valora
+  assert.equal(e('cutSJL(59)').txt, 'Sin jet-lag social'); assert.equal(e('cutSJL(60)').txt, 'Leve'); assert.equal(e('cutSJL(-120)').txt, 'Marcado');
+  assert.deepEqual(app.errors, []);
+});
+
+test('siestas: se cuentan por día, sin el sueño de antes de acostarse; tardías las que empiezan desde las 16:00', async () => {
+  const app = await loadApp();
+  app.ev(`initState(); startDate=new Date('2026-06-01T00:00:00');
+    state[0].sie=[{t:'13:00',d:30},{t:'16:30',d:20},{t:'21:30',d:40}];
+    for(let k=0;k<48;k++) state[1].slots[k]=null; state[1].slots[34]='n'; state[1].slots[35]='n'; state[1].slots[40]='n';`);
+  // a las 23:00 a la cama: la de las 21:30 es «antes de acostarse»; quedan 2, una tardía
+  assert.deepEqual(app.evj(`_conteoSiestas(0,${h(23)})`), { n: 2, tard: 1 });
+  // rejilla: 13:00-14:00 y 16:00-16:30 son dos siestas, la segunda tardía
+  assert.deepEqual(app.evj(`_conteoSiestas(1,null)`), { n: 2, tard: 1 });
+  assert.deepEqual(app.errors, []);
+});
+
+test('informe: regularidad, deuda, siestas y DLMO en el análisis, el resumen, el texto clínico y el Excel', async () => {
+  const app = await loadApp();
+  await loginDoctor(app);
+  // ritmo irregular: DE del punto medio > 90 min, 4 siestas por semana y 6 tardías
+  await app.ev(`selectPatient('caso-ritmo-irregular')`);
+  app.ev(`document.querySelector('nav.tabs button[data-view="analisis"]').click(); renderAnalysis()`);
+  let t = app.ev(`document.getElementById('analisisContent').textContent`);
+  assert.match(t, /Desviación del punto medio del sueño \(DE\)/);
+  assert.doesNotMatch(t, /Variabilidad horaria global/);
+  assert.match(t, /Horarios irregulares \(DE del punto medio ±\d+ min\)/);
+  assert.match(t, /Siestas por semana.*Frecuentes/);
+  assert.match(t, /Siestas que empiezan desde las 16:00.*6 tardías/);
+  assert.match(t, /irregularidad de horarios/);
+  assert.match(t, /con una frecuencia elevada \(más de 2 por semana\) y alguna a última hora de la tarde/);
+  // retraso de fase: jet-lag leve (1 h 49 min), deuda de 5 h y DLMO después de las 24 h
+  await app.ev(`selectPatient('caso-retraso-fase')`);
+  app.ev(`renderAnalysis()`);
+  t = app.ev(`document.getElementById('analisisContent').textContent`);
+  assert.match(t, /leve, entre 1 y 2 h/);
+  assert.match(t, /Deuda de sueño semanal de 05:0\d \(MCTQ\)/);
+  assert.match(t, /Retrasado \(después de las 24 h\)/);
+  assert.match(t, /fase circadiana retrasada/);
+  // Excel: filas nuevas en «Análisis» y regularidad en «Pacientes»
+  const hojas = {};
+  app.win.XLSX = { utils: { book_new: () => ({}), aoa_to_sheet: a => a, book_append_sheet: (wb, ws, n) => { hojas[n] = ws; } }, writeFile: () => {} };
+  app.ev('exportExcel()');
+  const fila = n => hojas['Análisis'].find(f => f[0] === n);
+  assert.equal(fila('DE del punto medio del sueño')[2], 'Regular');
+  assert.equal(fila('Deuda de sueño semanal (MCTQ)')[2], '2 h o más');
+  assert.match(fila('DLMO estimado (aprox., = dormirse en días libres − 2 h)')[3], /Retrasado/);
+  assert.equal(fila('Variabilidad horaria (mayor DE de acostarse o levantarse)')[2], '');
+  assert.deepEqual(app.errors, []);
+});
