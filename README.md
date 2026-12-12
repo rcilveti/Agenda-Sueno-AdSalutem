@@ -16,6 +16,9 @@ en cuanto tiene un segundo diario, pasa a ser de la v5.0.0 y la v4.9.9 ya no lo 
 
 **Otras versiones** (ver «Varias versiones a la vez»):
 
+- v5.1.0 (pruebas: criterios comunes con el informe de actigrafía —cronotipo por edad, MSFsc
+  del MCTQ, DLMO, noches «12→13», sueño de 24 h en adultos y sueño antes de acostarse—) en
+  https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v5.1.0/
 - v4.9.9 (la anterior versión en uso: un diario por paciente) en
   https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v4.9.9/
 - v4.9.5 (rejilla pintada a mano) en
@@ -63,7 +66,7 @@ la web de GitHub, no confíes en él**: revisa siempre qué subes antes de confi
 | `icon-192.png`, `icon-512.png` | Iconos de la app instalada |
 | `docs/` | Documentación de la v5.0.0: documento técnico (`Agenda_Sueno_v5.0.0_documento_tecnico.pdf`), guía del paciente en castellano (`Guia_del_paciente_v5.0.0_castellano.pdf`) y en catalán (`Guia_del_pacient_v5.0.0_catala.pdf`), auditoría de la versión (`auditoria_v5.0.0.md`), auditoría total con sus correcciones (`auditoria_total_v5.0.0.md`), casos para estudiar la evolución (`casos_evolucion_v5.0.0.md`) y los vídeos del paciente con su página (`videos/`). Las de otras versiones están en `v4.9.9/docs/`, `v4.9.5/docs/`, `v4.9.6/docs/` y `v4.9.7/docs/` |
 | `tests/`, `package.json` | Pruebas automáticas (137 de la raíz; las de `v4.9.5/`, `v4.9.6/`, `v4.9.7/` y `v4.9.9/` van en sus carpetas) |
-| `v4.9.9/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` | Otras versiones, cada una con su página, service worker, manifiesto, iconos, documentación y pruebas |
+| `v5.1.0/`, `v4.9.9/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` | Otras versiones, cada una con su página, service worker, manifiesto, iconos, documentación y pruebas |
 | `.github/workflows/tests.yml` | Ejecuta las pruebas en GitHub cada vez que se sube un cambio (pestaña *Actions*) |
 | `.gitignore` | Bloquea la subida accidental de datos clínicos |
 
@@ -273,6 +276,9 @@ de la v4.9.5 por separado; la v5.0.0, de la v4.9.9. La v4.9.9 queda además cong
   diario, se guarda como de la v5.0.0: la v4.9.9 lo muestra con el aviso y no lo sobrescribe (se
   perderían los demás diarios). Los pacientes con un solo diario siguen guardándose como de la v4.9.9,
   así que mientras no se les cree un segundo diario pueden volver a abrirse en `v4.9.9/`.
+- **Versión de pruebas v5.1.0.** Parte de la v5.0.0 y solo cambia cálculos y textos del análisis y de
+  los informes (ver `v5.1.0/docs/CAMBIOS.md`). Guarda los diarios con la misma versión de datos que la
+  v5.0.0, así que un diario abierto en `v5.1.0/` se sigue abriendo entero en la raíz, y al revés.
 
 - **Mismo navegador, mismos datos.** Las versiones comparten el almacenamiento del navegador
   (mismo dominio): en un dispositivo se ven los mismos pacientes y diarios en todas. Conviene que
