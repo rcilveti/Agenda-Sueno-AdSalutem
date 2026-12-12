@@ -196,11 +196,7 @@ test('M3 · móvil del paciente: un diario anterior guardado se ve y se puede en
   // el archivo de ese diario lleva sus fechas y sus noches; lo que hay en pantalla no cambia
   const csv = app.ev(`csvDeDiarioGuardado(${JSON.stringify(idG)})`);
   assert.match(csv, /\ninicio_registro;2025-03-03\r?\n/);
-  // v5.1.0: el CSV lleva también la sección NOCHES (para actigrafía); se cuentan por separado
-  const seccion = n => (csv.split(/# SECCION=/).find(x => x.startsWith(n)) || '').split('\n');
-  assert.equal(seccion('DIARIO').filter(l => /^\d+;/.test(l) && /23:30/.test(l)).length, 10);
-  const nochesCsv = seccion('NOCHES').filter(l => /^\d+;/.test(l));
-  assert.equal(nochesCsv.length, 10); assert.match(nochesCsv[0], /^1;2025-03-03;/);
+  assert.equal(csv.split('\n').filter(l => /^\d+;/.test(l) && /23:30/.test(l)).length, 10);
   assert.equal(app.doc.getElementById('start2').value, '2025-04-28'); assert.equal(app.ev('_diasConDatos(state)'), 0);
   // al enviarlo (aquí, descarga) queda anotado y el aviso lo dice
   app.ev(`window.__dls=[]; dl=(c,n)=>{ window.__dls.push([n,c]); }`);

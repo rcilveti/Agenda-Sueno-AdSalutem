@@ -6,6 +6,8 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
 const { loadApp } = require('./harness');
+const fs = require('fs');
+const path = require('path');
 
 async function loginDoctor(app) {
   app.doc.getElementById('luser').value = 'medico';
@@ -106,16 +108,35 @@ test('6 · el sueño que acaba en las 2 h antes de acostarse no es siesta: se mu
   assert.deepEqual(app.errors, []);
 });
 
-test('los diarios guardados en la v5.1.0 se siguen abriendo en la v5.0.0 de la raíz (misma versión de datos)', async () => {
+// la v5.0.0: en su carpeta desde que la v5.1.0 pasó a la raíz (12-12-2026)
+const V500 = [path.join(__dirname, '..', 'v5.0.0', 'index.html'), path.join(__dirname, '..', '..', 'v5.0.0', 'index.html')].find(f => fs.existsSync(f)) || '';
+test('la v5.1.0 de la raíz y la v5.0.0 de su carpeta abren los mismos diarios (misma versión de datos)', { skip: !V500 }, async () => {
+  // 1 · un diario anotado en la v5.1.0 (raíz)
   const app = await loadApp();
   await loginDoctor(app);
-  await app.ev(`selectPatient('caso-normal')`);
-  app.ev(`state[3].cmt='nota de la v5.1.0'`);
-  app.doc.getElementById('saveBtn').click(); await app.sleep(400);
-  const r = JSON.parse(app.storage()['agendasueno3:caso-normal']);
-  assert.ok(['4.9.9', '5.0.0'].includes(r.ver), r.ver);
   assert.equal(app.ev('APP_VERSION'), '5.1.0');
-  assert.deepEqual(app.errors, []);
+  await app.ev(`(async()=>{ patient='pac-510'; await upsertIndex(patient,'Paso a la 5.1.0');
+    await saveRec(patient,{patient,name:'Paso a la 5.1.0',start:'2026-11-02',birth:'1979-04-04',sex:'F',cat:'demo',state:Array.from({length:DAYS},blankDay)});
+    await populatePatients(); await selectPatient(patient); })()`);
+  app.ev(`(()=>{ for(let d=0;d<DAYS;d++) AgendaPuente.guardar(d,{gd:{b:'23:30',s:30+(d%3)*5,w:[{a:180,d:20}],f:'06:45',r:'07:00'},ev:[],sie:null,qs:3,qd:3,qe:4,trat:'melatonina',obs:'nota '+d}); })()`);
+  await app.sleep(80); app.ev('flushAutoSave()'); await app.sleep(250);
+  const ver = JSON.parse(app.storage()['agendasueno3:pac-510']).ver;
+  assert.ok(['4.9.9', '5.0.0'].includes(ver), ver);
+  // 2 · la v5.0.0 (/v5.0.0/) lo abre entero y sin aviso de versión
+  const v5 = await loadApp({ file: V500, storage: app.storage(), quiet: true });
+  assert.equal(v5.ev('APP_VERSION'), '5.0.0');
+  await loginDoctor(v5);
+  await v5.ev(`selectPatient('pac-510')`);
+  assert.equal(v5.ev('_diasConDatos(state)'), 21);
+  assert.equal(v5.ev(`(state.find(d=>d.trat)||{}).trat`), 'melatonina');
+  assert.ok(!v5.doc.getElementById('avisoVersion') || !/posterior a esta/.test(v5.doc.getElementById('avisoVersion').textContent));
+  // 3 · guardado en la v5.0.0, vuelve a abrirse entero en la v5.1.0
+  v5.doc.getElementById('saveBtn').click(); await v5.sleep(400);
+  const app2 = await loadApp({ storage: v5.storage() });
+  await loginDoctor(app2);
+  await app2.ev(`selectPatient('pac-510')`);
+  assert.equal(app2.ev('_diasConDatos(state)'), 21);
+  assert.deepEqual(app.errors, []); assert.deepEqual(app2.errors, []);
 });
 
 // ---------- segunda ronda (12-12-2026): puntos de corte comunes, los de actigrafía (NSF) ----------

@@ -127,7 +127,7 @@ test('casos de ejemplo: valoraciones completas en 1–5 y perfiles RU-SATED de l
     'caso-trabajo-turnos': 'R-S+A-T-E+D+', 'caso-bebe-hierro': 'R+S-A-T?E-D+', 'caso-nino-tea': 'R+S-A-T?E-D-',
     'caso-anciana-80': 'R+S+A+T+E+D+', 'caso-pseudoinsomnio': 'R+S-A+T+E+D+', 'caso-menopausia': 'R+S-A-T+E-D-',
     'caso-spi-plmd': 'R+S-A-T+E-D-', 'caso-apnea-insomnio': 'R+S-A-T+E-D-', 'caso-tcsr-rem': 'R+S+A+T+E+D-',
-    'caso-hipersomnia': 'R+S+A-T+E+D+',   // v5.1.0: noche de 9 h 29 dentro de la NSF (7:00-9:59); la hipersomnia la señala el sueño de 24 h 'caso-tcci': 'R+S-A-T+E-D-'
+    'caso-hipersomnia': 'R+S+A-T+E+D-', 'caso-tcci': 'R+S-A-T+E-D-'
   };
   for (const [id, perfil] of Object.entries(esperado)) {
     await app.ev(`selectPatient(${JSON.stringify(id)})`);

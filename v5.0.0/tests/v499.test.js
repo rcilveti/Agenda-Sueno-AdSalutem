@@ -748,10 +748,10 @@ test('una sola versión por diario: la v4.9.9 guarda su versión y una versión 
     assert.equal(JSON.parse(vieja.storage()['agendasueno3:caso-pseudoinsomnio'] || '{}').ver === '4.9.9', true);
   }
   // la v5.0.0 tampoco sobrescribe un diario de una versión posterior (la v5.0.0 guarda los suyos de un solo diario como de la v4.9.9)
-  app.ev(`localStorage.setItem('agendasueno3:caso-normal',JSON.stringify({...JSON.parse(localStorage.getItem('agendasueno3:caso-normal')),ver:'5.2.0'}))`);   // v5.1.0: una versión posterior a esta
+  app.ev(`localStorage.setItem('agendasueno3:caso-normal',JSON.stringify({...JSON.parse(localStorage.getItem('agendasueno3:caso-normal')),ver:'5.1.0'}))`);
   await app.ev(`selectPatient('caso-normal')`);
   app.doc.getElementById('saveBtn').click(); await app.sleep(400);
-  assert.equal(rec().ver, '5.2.0');
+  assert.equal(rec().ver, '5.1.0');
   assert.ok(app.doc.getElementById('avisoVersion'));
 });
 
@@ -1323,7 +1323,7 @@ test('G · Word del análisis sin html2canvas (todo editable, como antes) = PDF 
     .map(e=>e.dataset.sectitle==='__resumen__'?'Resumen para la consulta':e.dataset.sectitle||((e.querySelector('.kgh')||{}).textContent)||(e.id==='annexGrid'?'Anexo · Diario de sueño':null)).filter(Boolean)`);
   app.win.dispatchEvent(new app.win.Event('afterprint'));
   const { html, nombre, D } = await wordAnalisis(app);
-  assert.match(nombre, /_analisis_completo_v5_1_0\.doc$/);
+  assert.match(nombre, /_analisis_completo_v5_0_0\.doc$/);
   const txt = textoBloques(D.secciones[0].bloques) + ' ' + textoBloques(D.secciones[1].bloques);
   let pos = -1;
   for (const t of ['Agenda de Sueño — Informe de análisis', ...ordenPdf]) {

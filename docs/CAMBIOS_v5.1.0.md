@@ -1,4 +1,7 @@
-# Agenda de Sueño v5.1.0 (pruebas) · diciembre de 2026
+# Agenda de Sueño v5.1.0 · diciembre de 2026
+
+Versión principal desde el 12 de diciembre de 2026: ocupa la raíz del sitio. La v5.0.0 sigue disponible en
+`/v5.0.0/` (y congelada en la rama `version-5.0.0`).
 
 Criterios comunes con la aplicación de informes de actigrafía (versión 2.4.0), para que el mismo
 paciente salga igual en los dos informes. Parte de la v5.0.0 y solo cambia cálculos y textos del
@@ -55,12 +58,12 @@ regular (DE del punto medio 53 min), con deuda de 5 h y DLMO retrasado; «Ritmo 
 turnos» siguen irregulares; la anciana de 80 años y la hipersomnia muestran siestas frecuentes y tardías.
 
 **Compatibilidad.** Los diarios se guardan con la misma versión de datos que la v5.0.0 (4.9.9 con un
-solo diario; 5.0.0 con varios), así que se abren enteros en la raíz y al revés. Los enlaces y QR de
-acceso que se generen desde esta carpeta llevan a esta versión: para probarla, mejor no dar accesos a
-pacientes desde aquí.
+solo diario; 5.0.0 con varios), así que un diario se abre entero en la v5.1.0 (raíz) y en la v5.0.0
+(`/v5.0.0/`), en los dos sentidos.
 
-**Pruebas.** `tests/v510.test.js` cubre los cambios de las tres rondas. Las demás pruebas son las de la v5.0.0, con
-el número de versión actualizado.
+**Pruebas.** `tests/v510.test.js` cubre los cambios de las tres rondas, la conexión con actigrafía y
+el paso de los diarios entre la v5.1.0 y la v5.0.0. Las demás pruebas son las de la v5.0.0, con el número de versión
+actualizado; las de la v5.0.0 siguen en `v5.0.0/tests/`.
 
 ## Conexión con actigrafía (12-12-2026)
 

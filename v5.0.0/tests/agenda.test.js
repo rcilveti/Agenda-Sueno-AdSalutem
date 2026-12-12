@@ -36,12 +36,12 @@ async function pasarPrimerAcceso(app, modo = 'privado') {
 test('arranque sin errores, versión 5.0.0 y modo piloto', async () => {
   const app = await loadApp();
   assert.deepEqual(app.errors, []);
-  assert.equal(app.ev('APP_VERSION'), '5.1.0');   // v5.1.0 (pruebas): criterios comunes con actigrafía
+  assert.equal(app.ev('APP_VERSION'), '5.0.0');
   assert.equal(app.ev('DATA_SCHEMA'), 5);   // v4.9.7: factores, respuestas guiadas, ventana de sueño e hitos (4 es de la v4.9.6)
   assert.equal(app.ev('MODO_PILOTO'), true);
   // desde noviembre de 2026 la v5.0.0 es la versión principal: ya no lleva la etiqueta «(pruebas)»
-  // v5.1.0: versión de pruebas en su carpeta (la principal sigue siendo la v5.0.0 de la raíz)
-  assert.match(app.doc.getElementById('loginVersion').textContent, /^Versión 5\.1\.0 · .*pruebas/);
+  assert.match(app.doc.getElementById('loginVersion').textContent, /^Versión 5\.0\.0 · /);
+  assert.doesNotMatch(app.doc.getElementById('loginVersion').textContent, /pruebas/);
 });
 
 test('escHtml escapa los caracteres peligrosos', async () => {
@@ -131,9 +131,7 @@ test('cálculos: TST con dirección, rango por edad y edad a la fecha de referen
   assert.equal(app.ev('tstRangeTxt(70)'), '7–8 h');
   assert.equal(app.ev(`patientAge('2000-06-15','2018-06-14')`), 17);
   assert.equal(app.ev(`patientAge('2000-06-15','2018-06-15')`), 18);
-  // v5.1.0: eficiencia con los cortes de la NSF a todas las edades (≥ 85 %), como actigrafía
-  assert.equal(app.ev('lvlColor(cutSE(87,10))'), 'var(--good)');
-  assert.equal(app.ev('lvlColor(cutSE(80,10))'), 'var(--warn)');
+  assert.equal(app.ev('lvlColor(cutSE(87,10))'), 'var(--warn)');
   assert.equal(app.ev('lvlColor(cutSE(87,30))'), 'var(--good)');
   assert.equal(app.ev('medianaOrdinal([1,1,3])'), 1);
   assert.equal(app.ev('medianaOrdinal([0,2,3])'), 2.5);
@@ -178,16 +176,16 @@ test('informe clínico: un adulto que duerme más de 11 h aparece como sueño ex
   assert.match(txt, /sueño excesivo para la edad/);
 });
 
-test('tabla diaria: la eficiencia se colorea con el punto de corte (v5.1.0: NSF, ≥ 85 % a todas las edades)', async () => {
+test('tabla diaria: la eficiencia se colorea con el punto de corte por edad', async () => {
   const app = await loadApp();
   await loginDoctor(app);
   await app.ev(`selectPatient('caso-normal')`);
-  // niño de 10 años: SE 87,5 % → dentro de objetivo (verde); en la v5.0.0 era «subóptima» (objetivo pediátrico del 90 %)
+  // niño de 10 años: SE 87,5 % → «subóptima» (ámbar), no verde
   app.ev(`document.getElementById('birth').value='2016-01-01';document.getElementById('start').value='2026-03-02';startDate=new Date('2026-03-02T00:00:00');
     initState();for(let d=0;d<3;d++){for(let i=4;i<=19;i++)state[d].slots[i]='s';state[d].slots[10]=null;state[d].slots[11]=null;state[d].downs=[4];state[d].ups=[20];}`);
   app.ev('renderAnalysis()');
   const html = app.doc.getElementById('analisisContent').innerHTML;
-  assert.match(html, /color:var\(--good\);font-weight:600">87\.5%/);
+  assert.match(html, /color:var\(--warn\);font-weight:600">87\.5%/);
 });
 
 test('cambio de hora: se detecta la noche del 24 al 25 de octubre de 2026 (Europe/Madrid)', { skip: process.env.TZ !== 'Europe/Madrid' }, async () => {

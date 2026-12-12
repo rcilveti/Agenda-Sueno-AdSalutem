@@ -4,23 +4,24 @@ Diario de sueño de tres semanas en formato digital. Aplicación de un solo arch
 sin servidor ni base de datos, pensada para funcionar en móvil, tableta y ordenador,
 en castellano y en catalán.
 
-**Versión actual:** v5.0.0 (noviembre de 2026) — MODO PILOTO (datos ficticios, sin cifrado)
+**Versión actual:** v5.1.0 (diciembre de 2026) — MODO PILOTO (datos ficticios, sin cifrado)
 
 **Dirección:** https://rcilveti.github.io/Agenda-Sueno-AdSalutem/
 
-Desde noviembre de 2026, la v5.0.0 es la versión principal y ocupa esa dirección: las
-aplicaciones ya instaladas se ponen al día solas la próxima vez que se abren con conexión, y
-los diarios anotados con la v4.9.9 se abren sin tocar nada. Mientras un paciente tenga un solo
-diario, su registro se sigue guardando como de la v4.9.9, así que la vuelta atrás es posible;
-en cuanto tiene un segundo diario, pasa a ser de la v5.0.0 y la v4.9.9 ya no lo sobrescribe.
+Desde el 12 de diciembre de 2026, la v5.1.0 es la versión principal y ocupa esa dirección: las
+aplicaciones ya instaladas se ponen al día solas la próxima vez que se abren con conexión. La v5.1.0
+usa los mismos criterios que el informe de actigrafía (cronotipo por edad, MSFsc del MCTQ, DLMO, noches
+«12→13», cortes de la NSF, regularidad por el punto medio, deuda de sueño y siestas) y exporta los datos
+de cada noche para comparar el diario con la actigrafía (ver `docs/CAMBIOS_v5.1.0.md`). Lo que ve y
+anota el paciente no cambia, y guarda los diarios con la misma versión de datos que la v5.0.0: un
+diario se abre entero en las dos, así que la vuelta atrás es posible en cualquier momento.
 
 **Otras versiones** (ver «Varias versiones a la vez»):
 
-- v5.1.0 (pruebas: los mismos criterios que el informe de actigrafía —cronotipo por edad, MSFsc
-  del MCTQ, DLMO, noches «12→13», cortes de la NSF, regularidad por el punto medio, deuda de sueño
-  y siestas— y exportación de cada noche para comparar el diario con la actigrafía) en
-  https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v5.1.0/
-- v4.9.9 (la anterior versión en uso: un diario por paciente) en
+- v5.0.0 (la anterior versión en uso: varios diarios por paciente, con los criterios anteriores a
+  los comunes con actigrafía) en
+  https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v5.0.0/
+- v4.9.9 (un diario por paciente) en
   https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v4.9.9/
 - v4.9.5 (rejilla pintada a mano) en
   https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v4.9.5/
@@ -65,9 +66,9 @@ la web de GitHub, no confíes en él**: revisa siempre qué subes antes de confi
 | `sw.js` | Hace que la app funcione sin conexión y recibe las actualizaciones. Debe estar junto a `index.html` |
 | `manifest.json` | Permite instalarla como app en el móvil |
 | `icon-192.png`, `icon-512.png` | Iconos de la app instalada |
-| `docs/` | Documentación de la v5.0.0: documento técnico (`Agenda_Sueno_v5.0.0_documento_tecnico.pdf`), guía del paciente en castellano (`Guia_del_paciente_v5.0.0_castellano.pdf`) y en catalán (`Guia_del_pacient_v5.0.0_catala.pdf`), auditoría de la versión (`auditoria_v5.0.0.md`), auditoría total con sus correcciones (`auditoria_total_v5.0.0.md`), casos para estudiar la evolución (`casos_evolucion_v5.0.0.md`) y los vídeos del paciente con su página (`videos/`). Las de otras versiones están en `v4.9.9/docs/`, `v4.9.5/docs/`, `v4.9.6/docs/` y `v4.9.7/docs/` |
-| `tests/`, `package.json` | Pruebas automáticas (137 de la raíz; las de `v4.9.5/`, `v4.9.6/`, `v4.9.7/` y `v4.9.9/` van en sus carpetas) |
-| `v5.1.0/`, `v4.9.9/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` | Otras versiones, cada una con su página, service worker, manifiesto, iconos, documentación y pruebas |
+| `docs/` | Cambios de la v5.1.0 (`CAMBIOS_v5.1.0.md`) y criterios comunes con actigrafía (`DEFINICIONES-COMUNES.md`), sobre la documentación de la v5.0.0, que sigue valiendo para lo demás: documento técnico (`Agenda_Sueno_v5.0.0_documento_tecnico.pdf`), guía del paciente en castellano (`Guia_del_paciente_v5.0.0_castellano.pdf`) y en catalán (`Guia_del_pacient_v5.0.0_catala.pdf`), auditoría de la versión (`auditoria_v5.0.0.md`), auditoría total con sus correcciones (`auditoria_total_v5.0.0.md`), casos para estudiar la evolución (`casos_evolucion_v5.0.0.md`) y los vídeos del paciente con su página (`videos/`). Las de otras versiones están en `v4.9.9/docs/`, `v4.9.5/docs/`, `v4.9.6/docs/` y `v4.9.7/docs/` |
+| `tests/`, `package.json` | Pruebas automáticas (160 de la raíz; las de `v5.0.0/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` y `v4.9.9/` van en sus carpetas) |
+| `v5.0.0/`, `v4.9.9/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` | Otras versiones, cada una con su página, service worker, manifiesto, iconos, documentación y pruebas |
 | `.github/workflows/tests.yml` | Ejecuta las pruebas en GitHub cada vez que se sube un cambio (pestaña *Actions*) |
 | `.gitignore` | Bloquea la subida accidental de datos clínicos |
 
@@ -122,6 +123,19 @@ dispositivo, la aplicación **fusiona** día a día en vez de sobrescribir.
 ---
 
 ## Novedades recientes
+
+**v5.1.0 (versión principal desde el 12 de diciembre de 2026) — Criterios comunes con el informe de
+actigrafía y conexión con él.** Sobre la v5.0.0, solo cambian los cálculos y los textos del análisis,
+el resumen para la consulta, el informe clínico y las exportaciones (detalle en `docs/CAMBIOS_v5.1.0.md`):
+
+- *Los mismos criterios que la actigrafía*: cronotipo en 5 categorías por edad, MSFsc del MCTQ, DLMO =
+  hora de dormirse en días libres − 2 h, noches rotuladas «12→13», cortes de la NSF para duración,
+  latencia, eficiencia y despertares, regularidad por la DE del punto medio, deuda de sueño semanal,
+  siestas por semana y tardías. La tabla compartida está en `docs/DEFINICIONES-COMUNES.md`.
+- *Conexión con la actigrafía*: el CSV exportado lleva la sección `NOCHES`, una fila por noche, que la
+  aplicación de actigrafía (2.5.0 o posterior) lee para comparar el sueño percibido con el medido.
+- *Compatibilidad*: misma versión de datos que la v5.0.0; la v5.0.0 queda en `/v5.0.0/` y en la rama
+  `version-5.0.0`.
 
 **v5.0.0 (versión principal desde noviembre de 2026) — Varios diarios por paciente y comparación de
 diarios.** Sobre la v4.9.9, para seguir a un paciente antes y después de una intervención:
@@ -261,12 +275,12 @@ las exportaciones.
 
 ## Varias versiones a la vez
 
-La raíz del sitio publica la versión en uso (v5.0.0). La carpeta `v4.9.9/` guarda la versión anterior,
-la `v4.9.5/` la de antes y las carpetas `v4.9.6/` y `v4.9.7/`, versiones de pruebas que no llegaron a
+La raíz del sitio publica la versión en uso (v5.1.0). La carpeta `v5.0.0/` guarda la versión anterior,
+la `v4.9.9/` y la `v4.9.5/`, las de antes, y las carpetas `v4.9.6/` y `v4.9.7/`, versiones de pruebas que no llegaron a
 usarse; cada una con su propia página, service worker, manifiesto, documentación (`docs/`) y pruebas
 automáticas (`tests/`, que `npm test` ejecuta junto con las de la raíz). La v4.9.6 y la v4.9.7 parten
-de la v4.9.5 por separado; la v5.0.0, de la v4.9.9. La v4.9.9 queda además congelada en la rama
-`version-4.9.9`.
+de la v4.9.5 por separado; la v5.0.0, de la v4.9.9, y la v5.1.0, de la v5.0.0. La v4.9.9 y la v5.0.0
+quedan además congeladas en las ramas `version-4.9.9` y `version-5.0.0`.
 
 - **Una sola versión por diario.** Cada diario guarda la versión que lo guardó. La v4.9.5, la v4.9.6
   y la v4.9.7 no sobrescriben un diario de la v4.9.9: muestran un aviso para abrirlo en la versión
@@ -277,11 +291,10 @@ de la v4.9.5 por separado; la v5.0.0, de la v4.9.9. La v4.9.9 queda además cong
   diario, se guarda como de la v5.0.0: la v4.9.9 lo muestra con el aviso y no lo sobrescribe (se
   perderían los demás diarios). Los pacientes con un solo diario siguen guardándose como de la v4.9.9,
   así que mientras no se les cree un segundo diario pueden volver a abrirse en `v4.9.9/`.
-- **Versión de pruebas v5.1.0.** Parte de la v5.0.0 y solo cambia cálculos y textos del análisis y de
-  los informes (ver `v5.1.0/docs/CAMBIOS.md`). Guarda los diarios con la misma versión de datos que la
-  v5.0.0, así que un diario abierto en `v5.1.0/` se sigue abriendo entero en la raíz, y al revés. Su CSV
-  lleva además la sección `NOCHES`, que lee la aplicación de actigrafía (2.5.0 o posterior) y que las
-  demás versiones ignoran al importar.
+- **v5.1.0 y v5.0.0.** La v5.1.0 parte de la v5.0.0 y solo cambia cálculos y textos del análisis y de
+  los informes. Guarda los diarios con la misma versión de datos, así que un diario se abre entero en
+  la raíz y en `v5.0.0/`, en los dos sentidos. Su CSV lleva además la sección `NOCHES`, que lee la
+  aplicación de actigrafía (2.5.0 o posterior) y que las demás versiones ignoran al importar.
 
 - **Mismo navegador, mismos datos.** Las versiones comparten el almacenamiento del navegador
   (mismo dominio): en un dispositivo se ven los mismos pacientes y diarios en todas. Conviene que
@@ -301,7 +314,7 @@ de la v4.9.5 por separado; la v5.0.0, de la v4.9.9. La v4.9.9 queda además cong
 
 Para pasar una versión de pruebas a la raíz cuando esté validada, basta con copiar el contenido de
 su carpeta a la raíz (y, si se quiere conservar la anterior, guardarla antes en su propia carpeta, como
-`v4.9.9/`). Así se publicó la v5.0.0 en noviembre de 2026: el service worker de la raíz cambia de
+`v4.9.9/`). Así se publicaron la v5.0.0 en noviembre de 2026 y la v5.1.0 el 12 de diciembre de 2026: el service worker de la raíz cambia de
 número, de modo que cada aplicación instalada descarga la versión nueva la próxima vez que se abre con
 conexión y borra su copia anterior; el de `v4.9.9/`, al estar en una carpeta de versión, no toca la copia
 de la raíz.
