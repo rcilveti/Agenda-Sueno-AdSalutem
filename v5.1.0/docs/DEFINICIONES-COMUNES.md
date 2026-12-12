@@ -1,7 +1,7 @@
 # Definiciones comunes: diario de sueño y actigrafía · AdSalutem
 
 Criterios que comparten la Agenda de Sueño (diario, desde la v5.1.0) y la aplicación de informes de
-actigrafía (desde la v2.4.1). Decididos el 12 de diciembre de 2026. Si se cambia uno, hay que cambiarlo en
+actigrafía (desde la v2.4.1; la comparación, desde la v2.5.0). Decididos el 12 de diciembre de 2026. Si se cambia uno, hay que cambiarlo en
 las dos aplicaciones y en esta tabla, que está copiada en la documentación de cada una.
 
 ## Noches y días
@@ -48,3 +48,16 @@ las dos aplicaciones y en esta tabla, que está copiada en la documentación de 
 | WASO | Cada aplicación con sus cortes. La actigrafía cuenta como vigilia cualquier movimiento dentro del periodo de sueño y da 30-40 min en sanos; el diario, solo los despertares que se recuerdan. Diario: normal ≤ 20 min (más a partir de los 40 años). Actigrafía: ≤ 40 bueno, ≥ 60 malo (desde 65 años, 60/90). |
 | Estabilidad interdiaria (IS) | El diario la llama «IS del diario (sueño/vigilia)» y la calcula con el sueño y la vigilia anotados; actigrafía, con la actividad (NPCRA). Mismo nombre técnico, distinta medida. |
 | Índices compuestos | RU-SATED en el diario (Buysse 2014); índice de calidad propio en actigrafía (no validado). Son complementarios. |
+
+## Comparación del diario con la actigrafía (desde la v5.1.0 del diario y la v2.5.0 de actigrafía)
+
+| Paso | Criterio |
+|------|----------|
+| Datos | La Agenda exporta en su CSV la sección `NOCHES` (una fila por noche: fecha de la tarde, horas en HH:MM, duraciones en minutos, calidades 1-5, atípico). La actigrafía la lee; las copias cifradas no se pueden comparar. |
+| Emparejar | Por la fecha de la tarde, la clave de las dos aplicaciones (no hay que sumar ni restar días). |
+| Noches que no cuentan | Excluidas en la actigrafía, sin diario, atípicas en el diario y la del cambio de hora. Con menos de 7 noches comparables no se interpreta. |
+| Diferencias por noche | Diario − actigrafía: sueño total, latencia, WASO, eficiencia, despertares ≥ 5 min y horas de acostarse (frente a apagar la luz), dormirse, despertar final y levantarse. |
+| Resumen | Media (sesgo), mediana y límites de acuerdo de Bland-Altman (± 1,96 DE); noches con 60 min o más por debajo y por encima; rho de Spearman entre la calidad del sueño percibida y el sueño medido. |
+| Índice de percepción (IPS) | 100 · sueño total medio del diario / sueño total medio de la actigrafía (Manconi 2010; Sun 2022). |
+| Patrón orientativo | Concordante: IPS 90-110 % y diferencia media < 60 min. Subestimación: IPS < 85 % o el diario da 60 min o más menos (compatible con insomnio paradójico si la actigrafía mide 6 h o más). Sobreestimación: el diario da 60 min o más. El resto: discrepancia leve. No validados para el MotionWatch 8: calibrar con 20-30 pacientes y controles de la unidad. |
+| Avisos | Fechas que no coinciden, edad distinta en el diario y desfase horario sistemático (60 min o más de media al dormirse o al despertar: diario rellenado de memoria o reloj con otra hora). |
