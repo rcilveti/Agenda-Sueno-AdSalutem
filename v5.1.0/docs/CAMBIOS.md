@@ -61,3 +61,19 @@ pacientes desde aquí.
 
 **Pruebas.** `tests/v510.test.js` cubre los cambios de las tres rondas. Las demás pruebas son las de la v5.0.0, con
 el número de versión actualizado.
+
+## Conexión con actigrafía (12-12-2026)
+
+El CSV que se exporta (copia de seguridad o «Exportar») lleva una sección nueva, `# SECCION=NOCHES`,
+con una fila por noche anotada y los datos que la aplicación de actigrafía (versión 2.5.0 o
+posterior) necesita para comparar el sueño percibido con el medido:
+
+`noche; fecha; tipo; fuente; acostarse; dormirse; despertar_final; levantarse; latencia; waso;
+despertares_5min; despertares_total; despertar_terminal; tst; tib; eficiencia; siestas_min;
+antes_acostarse_min; cal_sueno; cal_despertar; cal_dia; atipico`
+
+- `fecha` es la fecha de la tarde de la noche (AAAA-MM-DD), la misma clave que usa actigrafía.
+- Horas en HH:MM y duraciones en minutos, ya calculadas por el diario (rejilla o editor de minutos).
+- Calidades de 1 a 5; `atipico` = 1 si el día está marcado como atípico.
+- Al importar el CSV en la Agenda la sección se ignora (las métricas se recalculan), y las versiones
+  anteriores también la ignoran. Los enlaces comprimidos no la llevan, para no alargarlos.

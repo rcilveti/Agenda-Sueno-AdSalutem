@@ -5798,7 +5798,8 @@ function clinicalReport(D){
 // ===== EXPORT =====
 // ===== EXPORTACIÓN UNIFICADA (CSV único: datos del paciente + diario bruto + métricas) =====
 // El mismo archivo sirve para reimportar el diario y para consulta/análisis externo.
-function buildUnifiedCsv(){
+function buildUnifiedCsv(opts){
+  opts=opts||{};
   const D=';';
   // Escapado CSV estándar: si el valor contiene el separador, comillas o saltos de línea,
   // se envuelve en comillas dobles y se duplican las comillas internas. Así se preservan
@@ -5879,6 +5880,27 @@ function buildUnifiedCsv(){
       qDiaValorado(s)?qEscDia(s):'', diaTags(s).join(' '), esc(gdACadena(s.gd)), esc(Array.isArray(s.ev)?evACadena(s.ev):''), esc(s.trat||''), Array.isArray(s.sie)?(s.sie.length?s.sie.map(x=>x.t+'+'+x.d).join(','):'-'):''].join(D));
   }
   lines.push('');
+  // ---- v5.1.0 · SECCIÓN NOCHES: una fila por noche con los valores ya calculados (los mismos del análisis), para
+  // compararlos con la actigrafía. La noche se identifica por la fecha de la tarde, como en la aplicación de
+  // actigrafía. Al importar en la Agenda se ignora (se recalcula todo desde la sección DIARIO). No va en los
+  // enlaces, para no alargarlos.
+  if(opts.noches!==false){
+    lines.push('# SECCION=NOCHES');
+    lines.push(['noche','fecha','tipo','fuente','acostarse','dormirse','despertar_final','levantarse','latencia','waso',
+      'despertares_5min','despertares_total','despertar_terminal','tst','tib','eficiencia','siestas_min','antes_acostarse_min',
+      'cal_sueno','cal_despertar','cal_dia','atipico'].join(D));
+    const c=v=>v==null?'':fmtClock(v), n=v=>(v==null||!isFinite(v))?'':Math.round(v*10)/10, q=(d,k)=>{ const v=qValor(state[d],k,5); return v>=1?v:''; };
+    for(let d=0;d<DAYS;d++){
+      let m=null; try{ m=dayMetrics(d); }catch(e){}
+      if(!m||!m.hasData) continue;
+      const f=dateFor(d);
+      lines.push([d+1, f?isoDeFecha(f):'', state[d].lf||'', m.fuente==='editor'?'editor':'rejilla',
+        c(m.bedDisp), c(m.sleepStart), c(m.sleepEnd), c(m.riseDisp), n(m.sol), n(m.waso), n(m.nWake), n(m.nWakeTot),
+        n(m.wakeLat), n(m.tst), n(m.tib), n(m.se), n(m.napMin), n(m.preBedMin||0),
+        q(d,'qs'), q(d,'qd'), q(d,'qe'), diaAtipico(Object.assign({d},m))?1:0].join(D));
+    }
+    lines.push('');
+  }
   // ---- SECCIÓN 3: métricas del análisis (si hay datos suficientes) ----
   lines.push('# SECCION=METRICAS');
   lines.push(['metrica','valor','unidad'].join(D));
@@ -6058,7 +6080,7 @@ function _b64ToUtf8(s){
 }
 // Construye el enlace con el diario incorporado.
 async function buildDiaryLink(){
-  const csv=buildUnifiedCsv();
+  const csv=buildUnifiedCsv({noches:false});
   const base=location.origin+location.pathname;
   const z=await _comprimir(csv);
   if(z)return base+'#z='+z;            // formato comprimido (v4.3.5)
@@ -9192,7 +9214,7 @@ async function _actualizarInstantanea(){
     const h=location.hash||''; let raw=null;
     const macc=h.match(/[#&]acc=([^&]+)/); if(macc) raw=macc[1]; else { try{ raw=await rawGet('agenda_ultimo_acceso'); }catch(e){} }
     if(!raw||_parseAcc(raw).id&&makeId(_parseAcc(raw).id)!==patient) return false;
-    const z=await _comprimir(buildUnifiedCsv()); if(!z) return false;
+    const z=await _comprimir(buildUnifiedCsv({noches:false})); if(!z) return false;
     const mvt=h.match(/[#&]vt=([^&]+)/);
     const frag='acc='+raw+(mvt?'&vt='+mvt[1]:'')+'&sn='+z;
     try{ history.replaceState(history.state,'',location.pathname+location.search+'#'+frag); }catch(e){}

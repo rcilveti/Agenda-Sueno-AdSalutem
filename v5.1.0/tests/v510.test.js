@@ -239,3 +239,39 @@ test('informe: regularidad, deuda, siestas y DLMO en el análisis, el resumen, e
   assert.equal(fila('Variabilidad horaria (mayor DE de acostarse o levantarse)')[2], '');
   assert.deepEqual(app.errors, []);
 });
+
+// ---------- conexión con actigrafía (12-12-2026): datos de cada noche en el CSV ----------
+test('CSV: sección NOCHES con los datos de cada noche para actigrafía; los enlaces no la llevan y al importar se ignora', async () => {
+  const app = await loadApp();
+  await loginDoctor(app);
+  await app.ev(`selectPatient('caso-ins-conciliacion')`);
+  const csv = app.ev('buildUnifiedCsv()');
+  const lineas = csv.split(/\r?\n/);
+  const i = lineas.indexOf('# SECCION=NOCHES');
+  assert.ok(i > 0, 'falta la sección NOCHES');
+  assert.ok(i < lineas.indexOf('# SECCION=METRICAS'));
+  const cab = lineas[i + 1].split(';');
+  for (const c of ['noche', 'fecha', 'tipo', 'acostarse', 'dormirse', 'despertar_final', 'levantarse', 'latencia', 'waso', 'tst', 'eficiencia', 'cal_sueno', 'atipico'])
+    assert.ok(cab.includes(c), c);
+  const filas = [];
+  for (let k = i + 2; k < lineas.length && lineas[k].trim() && !lineas[k].startsWith('#'); k++) filas.push(lineas[k].split(';'));
+  const conDatos = app.evj(`Array.from({length:DAYS},(_,d)=>{try{return dayMetrics(d).hasData}catch(e){return false}}).filter(Boolean).length`);
+  assert.equal(filas.length, conDatos);
+  // la primera noche coincide con las métricas del diario: fecha ISO de la tarde, horas HH:MM, minutos
+  const f0 = Object.fromEntries(cab.map((c, k) => [c, filas[0][k]]));
+  const m0 = app.evj(`(()=>{const m=dayMetrics(0);return {tst:Math.round(m.tst*10)/10,sol:Math.round(m.sol*10)/10,ss:fmtClock(m.sleepStart),f:isoDeFecha(dateFor(0))}})()`);
+  assert.equal(Number(f0.tst), m0.tst);
+  assert.equal(Number(f0.latencia), m0.sol);
+  assert.equal(f0.dormirse, m0.ss);
+  assert.match(f0.dormirse, /^\d\d:\d\d$/);
+  assert.equal(f0.fecha, m0.f);
+  assert.match(f0.fecha, /^\d{4}-\d\d-\d\d$/);
+  assert.ok(['L', 'F', ''].includes(f0.tipo), f0.tipo);
+  // los enlaces comprimidos no la llevan
+  assert.doesNotMatch(app.ev('buildUnifiedCsv({noches:false})'), /SECCION=NOCHES/);
+  // al importar se ignora: el diario importado es el mismo con y sin la sección
+  const a = app.evj(`JSON.stringify(rawImportText(buildUnifiedCsv()).state)`);
+  const b = app.evj(`JSON.stringify(rawImportText(buildUnifiedCsv({noches:false})).state)`);
+  assert.equal(a, b);
+  assert.deepEqual(app.errors, []);
+});
