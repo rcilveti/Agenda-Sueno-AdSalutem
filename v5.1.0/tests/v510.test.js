@@ -117,3 +117,54 @@ test('los diarios guardados en la v5.1.0 se siguen abriendo en la v5.0.0 de la r
   assert.equal(app.ev('APP_VERSION'), '5.1.0');
   assert.deepEqual(app.errors, []);
 });
+
+// ---------- segunda ronda (12-12-2026): puntos de corte comunes, los de actigrafía (NSF) ----------
+test('duración: tabla de la NSF en horas enteras, con los bebés de 0-3 y de 4-11 meses por separado', async () => {
+  const app = await loadApp();
+  const c = (min, edad) => app.evj(`cutTST(${min},${edad}).txt`);
+  assert.equal(c(h(9, 30), 40), 'Adecuado');              // 7:00-9:59 (antes, «por encima del rango» desde 9:01)
+  assert.equal(c(h(10, 30), 40), 'Por encima del rango');  // 10 h: «puede ser apropiado»
+  assert.equal(c(h(11), 40), 'Excesivo');
+  assert.equal(c(h(11, 30), 22), 'Por encima del rango');  // 18-25 años: hasta 11:59
+  assert.equal(c(h(6, 15), 40), 'Corto');                  // 6 h: «puede ser apropiado»
+  assert.equal(c(h(5, 50), 40), 'Insuficiente');
+  assert.equal(c(h(8, 30), 70), 'Adecuado');               // desde 65 años: 7:00-8:59
+  assert.equal(c(h(9, 30), 70), 'Por encima del rango');
+  assert.equal(c(h(5, 30), 70), 'Corto');
+  assert.equal(app.ev('tstRangeTxt(40)'), '7–9 h');
+  assert.equal(app.ev('tstRangeTxt(70)'), '7–8 h');
+  assert.equal(app.ev('tstRangeTxt(10)'), '9–11 h');
+  app.ev(`getBirthInput().value='2026-01-10'; getStartInput().value='2026-03-01';`);   // 1 mes
+  assert.equal(app.ev('tstRangeTxt(0)'), '14–17 h');
+  app.ev(`getStartInput().value='2026-08-01';`);                                       // 6 meses
+  assert.equal(app.ev('tstRangeTxt(0)'), '12–15 h');
+  assert.deepEqual(app.errors, []);
+});
+
+test('latencia, eficiencia y despertares: cortes de la NSF a todas las edades', async () => {
+  const app = await loadApp();
+  const t = expr => app.evj(`(${expr}||{txt:null}).txt`);
+  assert.equal(t('cutSOL(25,40)'), 'Normal'); assert.equal(t('cutSOL(40,40)'), 'Límite'); assert.equal(t('cutSOL(46,40)'), 'Prolongada');
+  assert.equal(t('cutSOL(25,8)'), 'Normal');
+  assert.equal(t('cutSE(85,70)'), 'Dentro de objetivo'); assert.equal(t('cutSE(81,70)'), 'Subóptima'); assert.equal(t('cutSE(74,70)'), 'Baja');
+  assert.equal(t('cutSE(70,22)'), 'Subóptima'); assert.equal(t('cutSE(64,22)'), 'Baja');   // 18-25 años: baja ≤ 64 %
+  assert.equal(t('cutSE(86,8)'), 'Dentro de objetivo');                                   // menores: también 85 %
+  assert.equal(t('cutNWAK(1,40)'), 'Normal'); assert.equal(t('cutNWAK(2,40)'), 'Límite'); assert.equal(t('cutNWAK(3.9,40)'), 'Límite'); assert.equal(t('cutNWAK(4,40)'), 'Frecuentes');
+  assert.equal(t('cutNWAK(2,70)'), 'Normal');                                             // desde 65 años: ≤ 2
+  assert.deepEqual(app.errors, []);
+});
+
+test('despertares del editor: cuentan los de 5 min o más; el total se muestra aparte', async () => {
+  const app = await loadApp();
+  await loginDoctor(app);
+  await app.ev(`selectPatient('caso-normal')`);
+  app.ev(`AgendaPuente.guardar(3,{gd:{b:'23:00',s:10,w:[{t:'02:00',d:3},{t:'03:30',d:15},{t:'05:00',d:4}],f:'06:45',r:'07:00'},tA:'L',tB:'L'})`);
+  const m = app.evj('dayMetrics(3)');
+  assert.equal(m.nWake, 1); assert.equal(m.nWakeTot, 3); assert.equal(m.waso, 22);   // el WASO suma todos
+  app.ev(`document.querySelector('nav.tabs button[data-view="analisis"]').click(); renderAnalysis()`);
+  const txt = app.ev(`document.getElementById('analisisContent').textContent`);
+  assert.match(txt, /Nº despertares ≥ 5 min · NWAK/);
+  assert.match(txt, /\+2 < 5′/);
+  assert.match(txt, /IS del diario \(sueño\/vigilia\)/);
+  assert.deepEqual(app.errors, []);
+});
