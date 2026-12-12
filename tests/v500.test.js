@@ -13,7 +13,7 @@ const IPHONE_UA = 'Mozilla/5.0 (iPhone; CPU iPhone OS 18_0 like Mac OS X) AppleW
 const SESION_CERRADA = 'agenda_sesion_cerrada';
 
 // la v4.9.9: en su carpeta desde que la v5.0.0 pasó a la raíz; antes, en la raíz
-const RAIZ_499 = [path.join(__dirname, '..', 'v4.9.9', 'index.html'), path.join(__dirname, '..', '..', 'index.html')].find(f => fs.existsSync(f)) || '';
+const RAIZ_499 = [path.join(__dirname, '..', 'v4.9.9', 'index.html'), path.join(__dirname, '..', '..', 'v4.9.9', 'index.html'), path.join(__dirname, '..', '..', 'index.html')].find(f => fs.existsSync(f)) || '';
 async function loginDoctor(app) {
   app.doc.getElementById('luser').value = 'medico';
   app.doc.getElementById('lpass').value = 'clinica';
@@ -37,8 +37,8 @@ async function pacienteConDiario(app, id, inicio, opts = {}) {
 
 test('v5.0.0: versión, casos de ejemplo con varios diarios y selector de diario en la ficha', async () => {
   const app = await loadApp();
-  assert.equal(app.ev('APP_VERSION'), '5.0.0');
-  assert.match(app.doc.getElementById('loginVersion').textContent, /^Versión 5\.0\.0 · /);   // versión principal: sin la etiqueta «(pruebas)»
+  assert.equal(app.ev('APP_VERSION'), '5.1.0');   // v5.1.0 (pruebas): criterios comunes con actigrafía
+  assert.match(app.doc.getElementById('loginVersion').textContent, /^Versión 5\.1\.0 · /);   // v5.1.0: versión principal desde el 12-12-2026
   await loginDoctor(app);
   const idx = app.evj('DEMO_CASES.index.map(x=>x.id)');
   assert.equal(idx.length, 34);
@@ -440,7 +440,7 @@ test('Excel del paciente: hoja «Comparación»; Word del análisis: la comparac
   app.win.XLSX = { utils: { book_new: () => ({}), aoa_to_sheet: a => a, book_append_sheet: (wb, ws, n) => { hojas[n] = ws; } }, writeFile: () => {} };
   app.ev('exportExcel()');
   const c = hojas['Comparación'].map(f => [...f]);
-  assert.match(c[0][0], /Comparación de diarios del paciente \(v5\.0\.0\)/);
+  assert.match(c[0][0], /Comparación de diarios del paciente \(v5\.1\.0\)/);
   assert.deepEqual(c[1], ['Umbrales', 'AASM 2021 (Edinger et al.)']);
   assert.equal(c.filter(f => f[0] === 'D1' || f[0] === 'D2').length, 2);
   const i = c.findIndex(f => f[0] === 'D2 frente a D1 (referencia)');
@@ -538,7 +538,7 @@ test('un diario anotado en la v4.9.9 se abre entero en la v5.0.0 de la raíz, y 
 
   // 2 · el mismo navegador abre la raíz, que ya es la v5.0.0: es lo que ocurre cuando la app instalada se actualiza
   const app = await loadApp({ storage: v4.storage() });
-  assert.equal(app.ev('APP_VERSION'), '5.0.0');
+  assert.equal(app.ev('APP_VERSION'), '5.1.0');   // v5.1.0 (pruebas): criterios comunes con actigrafía
   await loginDoctor(app);
   await app.ev(`selectPatient('pac-paso')`);
   assert.equal(app.ev(`$('start').value`), '2026-02-02');
@@ -620,14 +620,14 @@ test('la copia de seguridad lleva la fecha y la hora en el nombre, y todos los d
   const cap = await app.evj(`(async()=>{ const org=dl; let c=null; dl=(txt,name)=>{c={txt,name}};
     try{ await exportBackup(); } finally { dl=org; } return c; })()`);
 
-  // nombre: copia_seguridad_agenda_sueno_2026-11-12_1547_v5_0_0.json
-  assert.match(cap.name, /^copia_seguridad_agenda_sueno_\d{4}-\d{2}-\d{2}_\d{4}_v5_0_0\.json$/);
+  // nombre: copia_seguridad_agenda_sueno_2026-11-12_1547_v5_1_0.json
+  assert.match(cap.name, /^copia_seguridad_agenda_sueno_\d{4}-\d{2}-\d{2}_\d{4}_v5_1_0\.json$/);
   const ahora = new Date(), dos = n => String(n).padStart(2, '0');
   assert.ok(cap.name.includes(`_${ahora.getFullYear()}-${dos(ahora.getMonth() + 1)}-${dos(ahora.getDate())}_`), cap.name);
 
   const copia = JSON.parse(cap.txt);
   assert.equal(copia.type, 'backup');
-  assert.equal(copia.version, '5.0.0');
+  assert.equal(copia.version, '5.1.0');
   // la hora también va dentro del archivo, que es lo que lee el cuadro de restaurar
   assert.match(copia.exported, /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}/);
   // los casos de ejemplo y el diario propio; ninguna ficha sin registro
@@ -640,7 +640,7 @@ test('la copia de seguridad lleva la fecha y la hora en el nombre, y todos los d
   // la copia parcial dice en el nombre cuántos lleva
   const sel = await app.evj(`(async()=>{ const org=dl; let c=null; dl=(txt,name)=>{c={txt,name}};
     try{ await exportBackup(['copia-01']); } finally { dl=org; } return c; })()`);
-  assert.match(sel.name, /^copia_seguridad_agenda_sueno_\d{4}-\d{2}-\d{2}_\d{4}_seleccion_1_v5_0_0\.json$/);
+  assert.match(sel.name, /^copia_seguridad_agenda_sueno_\d{4}-\d{2}-\d{2}_\d{4}_seleccion_1_v5_1_0\.json$/);
   assert.deepEqual(Object.keys(JSON.parse(sel.txt).records), ['copia-01']);
 });
 
