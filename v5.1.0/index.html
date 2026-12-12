@@ -4903,12 +4903,12 @@ function cutMidSd(v){if(v==null)return null;if(v<=60)return{lvl:'good',txt:'Regu
 // se pondera la semana 5:2 y se cuenta lo que falta en los días que duermen menos. Normal < 2 h.
 function deudaSemanal(w,f){ if(w==null||f==null) return null; const o=(5*w+2*f)/7; return Math.abs(o>w?(o-w)*5:(o-f)*2); }
 function cutDeuda(v){if(v==null)return null;return v<120?{lvl:'good',txt:'Menos de 2 h'}:{lvl:'warn',txt:'2 h o más'};}
-// Siestas (ítems 4a y 5c de actigrafía): más de 2 por semana, o alguna que empieza desde las 16:00. En menores de 6 años
+// Siestas (ítems 4a y 5d del informe de actigrafía): más de 2 por semana, o alguna que empieza desde las 16:00. En menores de 6 años
 // las siestas diarias son normales y no se valoran.
 const SIESTA_TARDIA_MIN=16*60;
 function cutSiestasSem(v,age){if(v==null)return null;if(age!=null&&age<6)return{lvl:'info',txt:'No se valora (< 6 años)'};return v<=2?{lvl:'good',txt:'Hasta 2 por semana'}:{lvl:'warn',txt:'Frecuentes'};}
 function cutSiestasTard(n,age){if(n==null)return null;if(age!=null&&age<6)return{lvl:'info',txt:'No se valora (< 6 años)'};return n<1?{lvl:'good',txt:'Ninguna'}:{lvl:'warn',txt:n===1?'1 tardía':n+' tardías'};}
-// DLMO estimado (ítem 5b de actigrafía): habitual entre las 19 y las 24 h; antes, fase adelantada; después, retrasada.
+// DLMO estimado (ítem 5c del informe de actigrafía): habitual entre las 19 y las 24 h; antes, fase adelantada; después, retrasada.
 // No se valora antes de los 12 años (la fase infantil es más temprana; actigrafía tampoco la comenta en sus frases).
 function cutDLMO(v,age){if(v==null)return null;if(age!=null&&age<12)return{lvl:'info',txt:'No se valora (< 12 años)'};
   let h=v/60; if(h<12)h+=24; if(h<19)return{lvl:'warn',txt:'Adelantado (antes de las 19 h)',dir:'adv'}; if(h>24)return{lvl:'warn',txt:'Retrasado (después de las 24 h)',dir:'del'};

@@ -24,7 +24,7 @@ las dos aplicaciones y en esta tabla, que está copiada en la documentación de 
 | Despertares | Solo los de 5 min o más. Normal ≤ 1 por noche (≤ 2 desde los 65 años), frecuentes ≥ 4, límite entre medias. El diario muestra aparte el total de despertares anotados. | Ohayon 2017 (NSF) |
 | Deuda de sueño semanal | Fórmula del MCTQ con el sueño nocturno medio de laborables (W) y festivos (F): media ponderada O = (5·W + 2·F)/7; si O > W, deuda = (O − W)·5; si no, (O − F)·2. Normal < 2 h. | Roenneberg 2019 (MCTQ) |
 | Siestas por semana | Más de 2 por semana, frecuentes. No se valora antes de los 6 años. | Ítem 4a de actigrafía |
-| Siestas tardías | Las que empiezan desde las 16:00. Alguna en el registro = tardías. No se valora antes de los 6 años. | Ítem 5c de actigrafía |
+| Siestas tardías | Las que empiezan desde las 16:00. Alguna en el registro = tardías. No se valora antes de los 6 años. | Ítem 5d de actigrafía |
 | Tiempo en cama tras el último despertar | Adultos: normal ≤ 15 min, límite ≤ 30, elevado > 30. Menores: 15/25. Desde 65 años: 25/45. | Natale 2015 (diario de consenso) |
 
 ## Horario y ritmo circadiano
