@@ -18,6 +18,10 @@ diario se abre entero en las dos, así que la vuelta atrás es posible en cualqu
 
 **Otras versiones** (ver «Varias versiones a la vez»):
 
+- v5.1.1 (pruebas: con menos de 7 noches no valora la regularidad ni el jet-lag social, y con un
+  horario disperso —turnos, ritmo irregular— no valora el jet-lag social, el cronotipo ni el DLMO,
+  igual que el informe de actigrafía 2.10.0; ver `v5.1.1/docs/CAMBIOS_v5.1.1.md`) en
+  https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v5.1.1/
 - v5.0.0 (la anterior versión en uso: varios diarios por paciente, con los criterios anteriores a
   los comunes con actigrafía) en
   https://rcilveti.github.io/Agenda-Sueno-AdSalutem/v5.0.0/
@@ -67,8 +71,8 @@ la web de GitHub, no confíes en él**: revisa siempre qué subes antes de confi
 | `manifest.json` | Permite instalarla como app en el móvil |
 | `icon-192.png`, `icon-512.png` | Iconos de la app instalada |
 | `docs/` | Cambios de la v5.1.0 (`CAMBIOS_v5.1.0.md`) y criterios comunes con actigrafía (`DEFINICIONES-COMUNES.md`), sobre la documentación de la v5.0.0, que sigue valiendo para lo demás: documento técnico (`Agenda_Sueno_v5.0.0_documento_tecnico.pdf`), guía del paciente en castellano (`Guia_del_paciente_v5.0.0_castellano.pdf`) y en catalán (`Guia_del_pacient_v5.0.0_catala.pdf`), auditoría de la versión (`auditoria_v5.0.0.md`), auditoría total con sus correcciones (`auditoria_total_v5.0.0.md`), casos para estudiar la evolución (`casos_evolucion_v5.0.0.md`) y los vídeos del paciente con su página (`videos/`). Las de otras versiones están en `v4.9.9/docs/`, `v4.9.5/docs/`, `v4.9.6/docs/` y `v4.9.7/docs/` |
-| `tests/`, `package.json` | Pruebas automáticas (160 de la raíz; las de `v5.0.0/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` y `v4.9.9/` van en sus carpetas) |
-| `v5.0.0/`, `v4.9.9/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` | Otras versiones, cada una con su página, service worker, manifiesto, iconos, documentación y pruebas |
+| `tests/`, `package.json` | Pruebas automáticas (160 de la raíz; las de `v5.1.1/`, `v5.0.0/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` y `v4.9.9/` van en sus carpetas) |
+| `v5.1.1/`, `v5.0.0/`, `v4.9.9/`, `v4.9.5/`, `v4.9.6/`, `v4.9.7/` | Otras versiones, cada una con su página, service worker, manifiesto, iconos, documentación y pruebas |
 | `.github/workflows/tests.yml` | Ejecuta las pruebas en GitHub cada vez que se sube un cambio (pestaña *Actions*) |
 | `.gitignore` | Bloquea la subida accidental de datos clínicos |
 
@@ -123,6 +127,12 @@ dispositivo, la aplicación **fusiona** día a día en vez de sobrescribir.
 ---
 
 ## Novedades recientes
+
+**v5.1.1 (pruebas, en `v5.1.1/`) — Pocas noches y horario disperso, como la actigrafía.** Sobre la
+v5.1.0: con menos de 7 noches con datos no se valoran la regularidad ni el jet-lag social; con una DE
+del punto medio de más de 2 h (turnos, ritmo irregular) no se valoran el jet-lag social, el cronotipo
+ni el DLMO, con su aviso en el análisis, el resumen, el informe clínico y las exportaciones. Misma
+versión de datos que la v5.1.0 (detalle en `v5.1.1/docs/CAMBIOS_v5.1.1.md`).
 
 **v5.1.0 (versión principal desde el 12 de diciembre de 2026) — Criterios comunes con el informe de
 actigrafía y conexión con él.** Sobre la v5.0.0, solo cambian los cálculos y los textos del análisis,
@@ -275,11 +285,11 @@ las exportaciones.
 
 ## Varias versiones a la vez
 
-La raíz del sitio publica la versión en uso (v5.1.0). La carpeta `v5.0.0/` guarda la versión anterior,
+La raíz del sitio publica la versión en uso (v5.1.0). La carpeta `v5.1.1/` es la versión de pruebas siguiente; la `v5.0.0/` guarda la versión anterior,
 la `v4.9.9/` y la `v4.9.5/`, las de antes, y las carpetas `v4.9.6/` y `v4.9.7/`, versiones de pruebas que no llegaron a
 usarse; cada una con su propia página, service worker, manifiesto, documentación (`docs/`) y pruebas
 automáticas (`tests/`, que `npm test` ejecuta junto con las de la raíz). La v4.9.6 y la v4.9.7 parten
-de la v4.9.5 por separado; la v5.0.0, de la v4.9.9, y la v5.1.0, de la v5.0.0. La v4.9.9 y la v5.0.0
+de la v4.9.5 por separado; la v5.0.0, de la v4.9.9; la v5.1.0, de la v5.0.0, y la v5.1.1, de la v5.1.0. La v4.9.9 y la v5.0.0
 quedan además congeladas en las ramas `version-4.9.9` y `version-5.0.0`.
 
 - **Una sola versión por diario.** Cada diario guarda la versión que lo guardó. La v4.9.5, la v4.9.6
@@ -295,6 +305,8 @@ quedan además congeladas en las ramas `version-4.9.9` y `version-5.0.0`.
   los informes. Guarda los diarios con la misma versión de datos, así que un diario se abre entero en
   la raíz y en `v5.0.0/`, en los dos sentidos. Su CSV lleva además la sección `NOCHES`, que lee la
   aplicación de actigrafía (2.5.0 o posterior) y que las demás versiones ignoran al importar.
+- **v5.1.1 y v5.1.0.** La v5.1.1 de pruebas solo cambia valoraciones y textos: misma versión de datos,
+  así que un diario se abre entero en la raíz y en `v5.1.1/`, en los dos sentidos.
 
 - **Mismo navegador, mismos datos.** Las versiones comparten el almacenamiento del navegador
   (mismo dominio): en un dispositivo se ven los mismos pacientes y diarios en todas. Conviene que
