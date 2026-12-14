@@ -23,7 +23,7 @@ las dos aplicaciones y en esta tabla, que está copiada en la documentación de 
 | Eficiencia | Dentro de objetivo ≥ 85 %, baja ≤ 74 % (≤ 64 % de 18 a 25 años), límite entre medias, a todas las edades. | Ohayon 2017 (NSF) |
 | Despertares | Solo los de 5 min o más. Normal ≤ 1 por noche (≤ 2 desde los 65 años), frecuentes ≥ 4, límite entre medias. El diario muestra aparte el total de despertares anotados. | Ohayon 2017 (NSF) |
 | Deuda de sueño semanal | Fórmula del MCTQ con el sueño nocturno medio de laborables (W) y festivos (F): media ponderada O = (5·W + 2·F)/7; si O > W, deuda = (O − W)·5; si no, (O − F)·2. Normal < 2 h. Las dos aplicaciones usan el sueño real (sin la vigilia intercalada; en actigrafía, AcT), no la duración de dormirse a despertar del MCTQ original: la deuda es algo distinta de la del cuestionario, pero igual en las dos. | Roenneberg 2019 (MCTQ) |
-| Siestas por semana | Más de 2 por semana, frecuentes. No se valora antes de los 6 años. | Ítem 4a de actigrafía |
+| Siestas por semana | Más de 2 por semana, frecuentes. No se valora antes de los 6 años. | Ítem 1b de actigrafía |
 | Siestas tardías | Las que empiezan desde las 16:00. Alguna en el registro = tardías. No se valora antes de los 6 años. | Ítem 5d de actigrafía |
 | Tiempo en cama tras el último despertar | Adultos: normal ≤ 15 min, límite ≤ 30, elevado > 30. Menores: 15/25. Desde 65 años: 25/45. | Natale 2015 (diario de consenso) |
 
@@ -32,7 +32,7 @@ las dos aplicaciones y en esta tabla, que está copiada en la documentación de 
 | Parámetro | Criterio común | Fuente |
 |-----------|----------------|--------|
 | Punto medio del sueño | Entre dormirse y el despertar final: hora de dormirse + la mitad de la duración (dormirse → despertar). La actigrafía lo calcula así desde la 2.10.0 (antes usaba la «Central Phase Measure» de MotionWare, que en registros normales difiere menos de 1 min). | MCTQ |
-| Jet-lag social | MSF − MSW (punto medio en días libres menos en laborables). Sin jet-lag < 1 h, leve 1-2 h, marcado ≥ 2 h (en actigrafía, el ítem 4c puntúa con 2 h). | Roenneberg/Wittmann 2006 |
+| Jet-lag social | MSF − MSW (punto medio en días libres menos en laborables). Sin jet-lag < 1 h, leve 1-2 h, marcado ≥ 2 h (en actigrafía, el ítem 4a puntúa con 2 h). | Roenneberg/Wittmann 2006 |
 | Jet-lag social corregido (SJLsc) | Si en días libres se duerme igual o más, diferencia de las horas de dormirse; si se duerme menos, de las de despertar; si sale negativa, MSF − MSW. Informativo, no puntúa. | Jankowski 2017 |
 | MSFsc | MSF corregido por la deuda de sueño con la fórmula del MCTQ: duración de dormirse a despertar (SD), semana ponderada 5:2 (SDweek); solo se corrige si en días libres se duerme más que en laborables. | Roenneberg 2003 (MCTQ) |
 | Cronotipo | 5 categorías (matutino extremo, matutino moderado, intermedio, vespertino moderado, vespertino extremo) con límites de MSFsc por edad, en un eje que empieza a las 16:00. Hasta 12 años: 1:00 · 2:30 · 4:00 · 5:30. De 13 a 20: 3:30 · 5:00 · 6:30 · 8:00. De 21 a 65: 2:30 · 4:00 · 5:30 · 7:00. Más de 65: 1:30 · 3:00 · 4:30 · 6:00. Un valor justo en el límite cuenta en la categoría anterior. | Tabla de la plantilla de actigrafía |
